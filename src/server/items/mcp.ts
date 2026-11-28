@@ -57,7 +57,7 @@ export function registerItemTools(server: McpServer, { db, now, lookupBarcode }:
     'get_item',
     {
       title: 'Get Item Details',
-      description: 'Get one item by ID or name, including stock, recipe, barcodes, receipt aliases, recent events, normal_price (per 1 unit, minor currency units), live and upcoming matched deals and the last 10 priced buys. For level items, an eat event line with is_set=true records the remaining level of the open container; buy adds containers and adjust sets the exact total container count.',
+      description: 'Get one item by ID or name, including stock, recipe, barcodes, receipt aliases, recent events, normal_price (per 1 unit, minor currency units), live and upcoming matched deals and the last 10 priced buys. For level items, an eat event line with is_set=true records the remaining level of the open container, and the macros (per FULL container) of the part used up count toward daily nutrition; buy adds containers and adjust sets the exact total container count.',
       inputSchema: {
         item_id: z.number().int().positive().optional().describe('Item ID'),
         name: z.string().trim().min(1).max(60).optional().describe('Item name (when item_id is omitted)'),
@@ -127,6 +127,7 @@ export function registerItemTools(server: McpServer, { db, now, lookupBarcode }:
     owner_id: ItemBody.shape.owner_id.describe('User ID for personal item, or null/omitted for shared'),
     is_cooked: ItemBody.shape.is_cooked.describe('Whether item is a cooked meal'),
     portion_g: ItemBody.shape.portion_g.describe('Grams per 1 portion (for g-tracked meals)'),
+    unit_g: ItemBody.shape.unit_g.describe('Grams/ml in one pc, slice, portion or one FULL level container (ignored for g/ml)'),
     expires_at: ItemBody.shape.expires_at.describe('Expiry date YYYY-MM-DD'),
     shelf_life_days: ItemBody.shape.shelf_life_days.describe('Default shelf life in days on buy'),
     kcal_per_unit: ItemBody.shape.kcal_per_unit.describe('Calories per 1 unit'),
@@ -150,6 +151,7 @@ export function registerItemTools(server: McpServer, { db, now, lookupBarcode }:
     owner_id: ItemPatch.shape.owner_id.describe('Updated owner_id (or null for shared)'),
     is_cooked: ItemPatch.shape.is_cooked.describe('Updated is_cooked flag'),
     portion_g: ItemPatch.shape.portion_g.describe('Updated portion_g'),
+    unit_g: ItemPatch.shape.unit_g.describe('Updated unit_g (or null)'),
     expires_at: ItemPatch.shape.expires_at.describe('Updated expires_at YYYY-MM-DD (or null)'),
     shelf_life_days: ItemPatch.shape.shelf_life_days.describe('Updated shelf_life_days'),
     kcal_per_unit: ItemPatch.shape.kcal_per_unit.describe('Updated kcal_per_unit'),

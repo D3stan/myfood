@@ -50,6 +50,7 @@ export const NewItem = z.object({
   protein_per_unit: amount.nullish(),
   fat_per_unit: amount.nullish(),
   carbs_per_unit: amount.nullish(),
+  unit_g: qty.nullish(),
   expires_in_days: z.number().int().min(0).max(3650).nullish(),
 });
 export type NewItem = z.infer<typeof NewItem>;
@@ -184,6 +185,8 @@ export interface Item {
   is_cooked: boolean;
   /** Grams per 1 portion when cooked meal tracks both portions and grams. */
   portion_g: number | null;
+  /** Grams/ml in one unit (one pc, slice, portion, or one full level container); null = unknown, ignored for g/ml. */
+  unit_g: number | null;
   /** YYYY-MM-DD earliest/active expiry date, or null. */
   expires_at: string | null;
   shelf_life_days: number | null;
@@ -352,6 +355,7 @@ export interface BarcodeProduct {
   protein_per_unit: number | null;
   fat_per_unit?: number | null;
   carbs_per_unit?: number | null;
+  unit_g?: number | null;
   category: Category;
   source: 'manual' | 'openfoodfacts';
 }
@@ -459,6 +463,7 @@ export const ItemBody = z.object({
   owner_id: z.number().int().positive().nullish(),
   is_cooked: z.boolean().optional(),
   portion_g: qty.nullish(),
+  unit_g: qty.nullish(),
   expires_at: isoDateStr.nullish(),
   shelf_life_days: z.number().int().min(1).max(3650).nullish(),
   kcal_per_unit: amount.nullish(),

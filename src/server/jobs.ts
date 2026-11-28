@@ -182,8 +182,8 @@ function newItemId(db: Db, n: NewItem, userId: number, nowMs: number): number {
   return Number(
     run(
       db,
-      `INSERT INTO items(name, name_key, emoji, category, unit, step, pack_size, low_at, owner_id, shelf_life_days, kcal_per_unit, protein_per_unit, fat_per_unit, carbs_per_unit, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO items(name, name_key, emoji, category, unit, step, pack_size, low_at, owner_id, shelf_life_days, kcal_per_unit, protein_per_unit, fat_per_unit, carbs_per_unit, unit_g, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
       n.name,
       key,
       n.emoji,
@@ -197,6 +197,7 @@ function newItemId(db: Db, n: NewItem, userId: number, nowMs: number): number {
       n.protein_per_unit ?? null,
       n.fat_per_unit ?? null,
       n.carbs_per_unit ?? null,
+      n.unit_g ?? null,
       nowMs,
     ).lastInsertRowid,
   );

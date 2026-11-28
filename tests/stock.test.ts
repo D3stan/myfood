@@ -217,7 +217,7 @@ test('openDb migrates an existing v1 database idempotently without losing rows',
     raw.close();
 
     const db = openDb(file);
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 8 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 });
     // v4 adds item price and eat-line value: old rows read NULL (unknown)
     expect(db.prepare('SELECT cost_per_unit_cents FROM items').get()).toEqual({ cost_per_unit_cents: null });
     expect(db.prepare('SELECT value_cents, qty FROM event_lines').get()).toEqual({ value_cents: null, qty: 10 });
@@ -260,7 +260,7 @@ test('openDb migrates a v3 database to v4 keeping its rows, with price and value
     first.close();
 
     const db = openDb(file);
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 8 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 });
     expect(db.prepare('SELECT carbs_per_unit, cost_per_unit_cents FROM items').get()).toEqual({ carbs_per_unit: 0.5, cost_per_unit_cents: null });
     expect(db.prepare('SELECT qty, cost_cents, carbs_g, value_cents FROM event_lines').get()).toEqual({ qty: -2, cost_cents: 900, carbs_g: 1, value_cents: null });
     db.close();
@@ -294,4 +294,31 @@ test('pending eat ops add value and unpriced to daily nutrition', () => {
   const eat = { type: 'event' as const, body: { cid: 'pv-1', at: fixture.now, kind: 'eat' as const, lines: [{ item_id: 1, qty: 2 }] } };
   const out = applyOps({ ...fixture, items: fixture.items.map(i => i.id === 1 ? { ...i, cost_per_unit_cents: 100 } : i) }, [eat]);
   expect(out.daily_nutrition.find(d => d.user_id === 1 && d.day === isoDate(fixture.now))).toMatchObject({ value_cents: 200, unpriced: 0, no_kcal: 0 });
+});
+
+test('level eat reading snapshots macros of the part used up, client side; day total counts them but not value or no_kcal', () => {
+  const base = structuredClone(fixture);
+  base.items.push({ ...base.items[0]!, id: 99, unit: 'level', stock: 1.5, kcal_per_unit: 800, protein_per_unit: 0.4, fat_per_unit: null, carbs_per_unit: null });
+  const op = { type: 'event' as const, body: { cid: 'level-macros', at: fixture.now, kind: 'eat' as const, lines: [{ item_id: 99, qty: 0.25, kcal: 9999 }] } };
+  const out = applyOps(base, [op]);
+  const line = out.events[0]!.lines[0]!;
+  // 1.5 -> open level 0.25 of the second container: 0.25 container eaten; client macros stripped, unknown rates not snapshotted.
+  expect(line).toMatchObject({ is_set: true, kcal: 200, protein_g: 0.1 });
+  expect(line.fat_g).toBeUndefined();
+  expect(out.items.find(i => i.id === 99)!.stock).toBe(1.25);
+  const day = out.daily_nutrition.find(x => x.day === isoDate(fixture.now) && x.user_id === 1)!;
+  const before = base.daily_nutrition.find(x => x.day === isoDate(fixture.now) && x.user_id === 1);
+  expect(day.kcal - (before?.kcal ?? 0)).toBe(200);
+  expect(day.unpriced).toBe(before?.unpriced ?? 0);
+  expect(day.no_kcal).toBe(before?.no_kcal ?? 0);
+  // A level that went up (refill) eats nothing.
+  const up = applyOps(base, [{ type: 'event', body: { cid: 'level-up', at: fixture.now, kind: 'eat', lines: [{ item_id: 99, qty: 1 }] } }]);
+  expect(up.events[0]!.lines[0]!.kcal).toBe(0);
+});
+
+test('a set line counts only its snapshot, never the item rate', () => {
+  const event = { ...fixture.events[0]!, kind: 'eat' as const, counts_nutrition: true, at: fixture.now, user_id: 1,
+    lines: [{ ...s(9, 0.5), kcal: 120, carbs_g: 3 }] };
+  const levelItem = { id: 9, kcal_per_unit: 100, protein_per_unit: 25, fat_per_unit: 5 };
+  expect(eventNutrition(event, [levelItem])).toEqual({ kcal: 120, protein_g: 0, fat_g: 0, carbs_g: 3 });
 });

@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS items (
   owner_id INTEGER REFERENCES users(id),
   is_cooked INTEGER NOT NULL DEFAULT 0,
   portion_g REAL,
+  unit_g REAL,                      -- grams/ml in one unit (pc, slice, portion, or one full level container); NULL = unknown, ignored for g/ml
   expires_at TEXT,                  -- YYYY-MM-DD
   shelf_life_days INTEGER,
   kcal_per_unit REAL,

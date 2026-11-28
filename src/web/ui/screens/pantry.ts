@@ -6,6 +6,7 @@ import { shoppingList } from '../../../shared/deals.ts';
 import type { DealsPlan, FoodEvent, Item, Job, Preset } from '../../../shared/types.ts';
 import { expiryLabel, levelName, ownerOf } from '../components/bits.ts';
 import type { V } from '../components/bits.ts';
+import { macroBasis } from '../components/sheets.ts';
 import { dealsStrip } from '../deals/screen.ts';
 
 /** The preset whose hour is nearest to now, if within 3 hours and not logged yet today. */
@@ -43,13 +44,13 @@ function jobCard(j: Job) {
 
 function macroSub(it: Item): string | null {
   if (it.kcal_per_unit == null && it.protein_per_unit == null && it.fat_per_unit == null) return null;
-  const per100 = it.unit === 'g' || it.unit === 'ml';
-  const mult = per100 ? 100 : 1;
+  const { mult, label } = macroBasis(it.unit, it.unit_g);
+  const grams = it.unit === 'g' || it.unit === 'ml' || (it.unit_g ?? 0) > 0;
   const parts: string[] = [];
   if (it.kcal_per_unit != null) parts.push(`${Math.round(it.kcal_per_unit * mult)} kcal`);
   if (it.protein_per_unit != null) parts.push(`${fmtNum(it.protein_per_unit * mult)}g P`);
   if (it.fat_per_unit != null) parts.push(`${fmtNum(it.fat_per_unit * mult)}g F`);
-  return per100 ? `${parts.join(' · ')} / 100${it.unit}` : parts.join(' · ');
+  return grams ? `${parts.join(' · ')} / ${label}` : parts.join(' · ');
 }
 
 function itemCard(v: V, it: Item, nowMs: number) {

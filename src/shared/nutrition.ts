@@ -15,7 +15,8 @@ export function eventLineNutrition(
   line: EventLine,
   item?: Partial<Pick<Item, Rates>>,
 ): Macros {
-  if (line.is_set) return { kcal: 0, protein_g: 0, fat_g: 0, carbs_g: null };
+  // A set line's qty is a level, not an amount: only the snapshot taken when it was logged counts.
+  if (line.is_set) return { kcal: line.kcal ?? 0, protein_g: line.protein_g ?? 0, fat_g: line.fat_g ?? 0, carbs_g: line.carbs_g ?? null };
   const q = Math.abs(line.qty);
   const kcal = line.kcal != null ? line.kcal : (item?.kcal_per_unit != null ? q * item.kcal_per_unit : 0);
   const protein_g = line.protein_g != null ? line.protein_g : (item?.protein_per_unit != null ? q * item.protein_per_unit : 0);

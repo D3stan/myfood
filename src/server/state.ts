@@ -29,6 +29,7 @@ interface ItemRow {
   owner_id: number | null;
   is_cooked: number;
   portion_g: number | null;
+  unit_g: number | null;
   expires_at: string | null;
   shelf_life_days: number | null;
   kcal_per_unit: number | null;
@@ -54,7 +55,7 @@ export function buildState(db: Db, userId: number, env: StateEnv): State {
   const items: Item[] = all<ItemRow>(
     db,
     `SELECT id, name, emoji, category, unit, step, pack_size, low_at,
-            owner_id, is_cooked, portion_g, expires_at, shelf_life_days, kcal_per_unit, protein_per_unit, fat_per_unit, carbs_per_unit, cost_per_unit_cents
+            owner_id, is_cooked, portion_g, unit_g, expires_at, shelf_life_days, kcal_per_unit, protein_per_unit, fat_per_unit, carbs_per_unit, cost_per_unit_cents
      FROM items WHERE archived_at IS NULL`,
   )
     .map(i => {
@@ -72,6 +73,7 @@ export function buildState(db: Db, userId: number, env: StateEnv): State {
         owner_id: i.owner_id,
         is_cooked: !!i.is_cooked,
         portion_g: i.portion_g,
+        unit_g: i.unit_g,
         expires_at: i.expires_at,
         shelf_life_days: i.shelf_life_days,
         kcal_per_unit: i.kcal_per_unit,

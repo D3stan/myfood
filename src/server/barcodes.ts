@@ -238,6 +238,7 @@ function parseOffProduct(code: string, p: Record<string, unknown>, lang: string 
     protein_per_unit,
     fat_per_unit,
     carbs_per_unit,
+    ...(unit !== 'g' && unit !== 'ml' && servingQty != null && servingQty > 0 ? { unit_g: servingQty } : {}),
     category,
     source: 'openfoodfacts',
   };
@@ -344,16 +345,17 @@ interface CachedBarcodeRow {
   updated_at: number;
 }
 
-function parseRawMeta(rawJson: string | null): { category: Category; country: string | null } {
-  if (!rawJson) return { category: 'pantry', country: null };
+function parseRawMeta(rawJson: string | null): { category: Category; country: string | null; unit_g: number | null } {
+  if (!rawJson) return { category: 'pantry', country: null, unit_g: null };
   try {
-    const p = JSON.parse(rawJson) as { category?: Category; _country?: string | null };
+    const p = JSON.parse(rawJson) as { category?: Category; _country?: string | null; unit_g?: number | null };
     return {
       category: p.category ?? 'pantry',
       country: normalizeCountry(p._country),
+      unit_g: p.unit_g ?? null,
     };
   } catch {
-    return { category: 'pantry', country: null };
+    return { category: 'pantry', country: null, unit_g: null };
   }
 }
 
@@ -395,6 +397,7 @@ export async function resolveBarcode(
       protein_per_unit: cached.protein_per_unit,
       fat_per_unit: cached.fat_per_unit,
       carbs_per_unit: cached.carbs_per_unit,
+      ...(meta.unit_g != null ? { unit_g: meta.unit_g } : {}),
       category: meta.category,
       source: cached.source,
     };
