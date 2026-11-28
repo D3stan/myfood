@@ -168,7 +168,7 @@ export function eventSheet(v: V, sh: Sheet) {
     ...(nut && (nut.kcal > 0 || nut.protein_g > 0 || nut.fat_g > 0 || (nut.carbs_g ?? 0) > 0) ? [`${nut.kcal} kcal · ${fmtNum(nut.protein_g)}g P · ${fmtNum(nut.fat_g)}g F${nut.carbs_g != null ? ` · ${fmtNum(nut.carbs_g)}g C` : ''}`] : []),
     ...(e.note ? [e.note] : []),
   ];
-  return html`<h2 id="sheet-title">${userOf(st, e)?.emoji ?? '🙂'} ${userOf(st, e)?.name ?? ''} ${levelReading ? 'set' : VERB[e.kind]}</h2>
+  return html`<h2 id="sheet-title">${userOf(st, e)?.emoji ?? '🙂'} ${userOf(st, e)?.name ?? ''} ${levelReading ? 'set' : e.source === 'cook' ? 'cooked' : VERB[e.kind]}</h2>
     <p class="muted small">${info.join(' · ')}</p>
     ${e.lines.map(l => qLine(v, sh, st.items.find(i => i.id === l.item_id), String(l.item_id)))}
     <div class="row" style="margin-top:16px"><button class="btn alt" data-a="undoEvent">Undo</button><button class="btn right" data-a="saveEvent" ${ui.online ? '' : 'disabled'}>Save changes</button></div>
