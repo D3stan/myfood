@@ -88,26 +88,27 @@ export const itemActions: Record<string, (el: HTMLElement) => void | Promise<unk
     const step = parseNum(f.step ?? ''), pack = parseNum(f.pack ?? '');
     const low = parseOptNum(f.low), start = (f.start ?? '').trim() ? parseNum(f.start!) : 0;
     const kcalIn = parseOptNum(f.itemKcal), proteinIn = parseOptNum(f.itemProtein), fatIn = parseOptNum(f.itemFat), carbsIn = parseOptNum(f.itemCarbs);
-    const priceIn = parseOptCostCents(f.itemPrice);
+    const priceIn = parseOptCostCents(f.itemPrice), gramsIn = parseOptNum(f.itemUnitG);
     const exp = (f.itemExpiry ?? '').trim();
     if (!f.name?.trim() || !(step > 0) || !(pack > 0) || low === 'invalid' || Number.isNaN(start)
-      || kcalIn === 'invalid' || proteinIn === 'invalid' || fatIn === 'invalid' || carbsIn === 'invalid' || priceIn === 'invalid' || (exp && !ISO_DATE_RE.test(exp))) {
+      || kcalIn === 'invalid' || proteinIn === 'invalid' || fatIn === 'invalid' || carbsIn === 'invalid' || priceIn === 'invalid' || gramsIn === 'invalid' || (gramsIn != null && gramsIn <= 0) || (exp && !ISO_DATE_RE.test(exp))) {
       return void toast('Check the name and the numbers');
     }
     const name = f.name.trim();
     const unit = (UNITS.includes(f.unit as Unit) ? f.unit : 'pc') as Unit;
-    const { mult } = macroBasis(unit);
+    const unit_g = unit === 'g' || unit === 'ml' ? null : gramsIn;
+    const { mult } = macroBasis(unit, unit_g), { mult: priceMult } = macroBasis(unit);
     const body = {
       name, emoji: (f.emoji ?? '').trim() || '🥫',
       category: (CATEGORIES.includes(f.category as Category) ? f.category : 'pantry') as Category,
-      unit, step, pack_size: pack, low_at: low,
+      unit, unit_g, step, pack_size: pack, low_at: low,
       owner_id: f.itemOwner === 'mine' ? st().me.id : null,
       expires_at: exp || null,
       kcal_per_unit: kcalIn == null ? null : Math.round((kcalIn / mult) * 1000) / 1000,
       protein_per_unit: proteinIn == null ? null : Math.round((proteinIn / mult) * 1000) / 1000,
       fat_per_unit: fatIn == null ? null : Math.round((fatIn / mult) * 1000) / 1000,
       carbs_per_unit: carbsIn == null ? null : Math.round((carbsIn / mult) * 1000) / 1000,
-      cost_per_unit_cents: priceIn == null ? null : Math.round((priceIn / mult) * 1000) / 1000,
+      cost_per_unit_cents: priceIn == null ? null : Math.round((priceIn / priceMult) * 1000) / 1000,
     };
     // the field shows a rounded per-100 price: re-sending it untouched would round the stored one
     const { cost_per_unit_cents: _price, ...rest } = body;

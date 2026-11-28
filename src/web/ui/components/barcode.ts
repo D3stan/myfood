@@ -83,12 +83,14 @@ export function barcodeToFields(lk: BarcodeLookup): Record<string, string> {
   const p = lk.product;
   const unit: Unit = p?.unit ?? 'g';
   const category = p?.category ?? 'pantry';
-  const { mult } = macroBasis(unit);
+  const unit_g = unit === 'g' || unit === 'ml' ? null : p?.unit_g ?? null;
+  const { mult } = macroBasis(unit, unit_g);
   return {
     bcName: p?.product_name ?? '',
     bcEmoji: CATEGORY_EMOJI[category] ?? '📦',
     bcCategory: category,
     bcUnit: unit,
+    bcUnitG: unit_g == null ? '' : fmtNum(unit_g),
     bcPack: fmtNum(p?.pack_size ?? 1),
     bcKcal: p?.kcal_per_unit != null ? fmtNum(p.kcal_per_unit * mult) : '',
     bcProtein: p?.protein_per_unit != null ? fmtNum(p.protein_per_unit * mult) : '',
@@ -103,7 +105,7 @@ export function barcodeSheet(v: V, _sh: Sheet) {
   const lk = ui.barcodeLookup;
   const matched = lk?.item_id != null ? st.items.find(i => i.id === lk.item_id) : undefined;
   const bcUnit = (UNITS.includes(ui.f.bcUnit as Unit) ? ui.f.bcUnit : 'g') as Unit;
-  const { label: macroLabel } = macroBasis(bcUnit);
+  const { label: macroLabel } = macroBasis(bcUnit, Number((ui.f.bcUnitG ?? '').replace(',', '.')));
   const bcPackRaw = Number((ui.f.bcPack ?? '1').replace(',', '.'));
   const bcPackN = bcPackRaw > 0 ? bcPackRaw : 1;
   const linkItem = st.items.find(i => String(i.id) === ui.f.bcLinkItem);
@@ -157,6 +159,8 @@ export function barcodeSheet(v: V, _sh: Sheet) {
             <div class="grow"><label class="field" for="f-bcPack">Pack size</label>
               <input id="f-bcPack" type="text" inputmode="decimal" data-f="bcPack" data-c="rerender" value="${ui.f.bcPack ?? '1'}" autocomplete="off"></div>
           </div>
+          ${bcUnit === 'g' || bcUnit === 'ml' ? '' : html`<label class="field" for="f-bcUnitG">${bcUnit === 'level' ? 'Grams in a full container' : `Grams per ${bcUnit}`} (optional)</label>
+          <input id="f-bcUnitG" type="text" inputmode="decimal" data-f="bcUnitG" data-c="rerender" value="${ui.f.bcUnitG ?? ''}" autocomplete="off">`}
           <div class="row" style="gap:10px">
             <div class="grow"><label class="field" for="f-bcKcal">kcal / ${macroLabel}</label>
               <input id="f-bcKcal" type="text" inputmode="decimal" data-f="bcKcal" value="${ui.f.bcKcal ?? ''}" autocomplete="off"></div>

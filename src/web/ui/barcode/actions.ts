@@ -89,16 +89,17 @@ export const barcodeActions: Record<string, (el: HTMLElement) => void | Promise<
     if (!navigator.onLine) return void toast("You're offline");
     const name = (f.bcName ?? '').trim();
     const pack = parseNum(f.bcPack ?? '');
-    const kcalIn = parseOptNum(f.bcKcal), proteinIn = parseOptNum(f.bcProtein), fatIn = parseOptNum(f.bcFat), carbsIn = parseOptNum(f.bcCarbs);
+    const kcalIn = parseOptNum(f.bcKcal), proteinIn = parseOptNum(f.bcProtein), fatIn = parseOptNum(f.bcFat), carbsIn = parseOptNum(f.bcCarbs), gramsIn = parseOptNum(f.bcUnitG);
     const cost_cents = parseOptCostCents(f.buyCost);
-    if (!name || !(pack > 0) || kcalIn === 'invalid' || proteinIn === 'invalid' || fatIn === 'invalid' || carbsIn === 'invalid' || cost_cents === 'invalid') {
+    if (!name || !(pack > 0) || kcalIn === 'invalid' || proteinIn === 'invalid' || fatIn === 'invalid' || carbsIn === 'invalid' || gramsIn === 'invalid' || (gramsIn != null && gramsIn <= 0) || cost_cents === 'invalid') {
       return void toast('Check the name, pack size, and numbers');
     }
     const unit = (UNITS.includes(f.bcUnit as Unit) ? f.bcUnit : 'g') as Unit;
     const category = (CATEGORIES.includes(f.bcCategory as Category) ? f.bcCategory : 'pantry') as Category;
-    const { mult } = macroBasis(unit);
+    const unit_g = unit === 'g' || unit === 'ml' ? null : gramsIn;
+    const { mult } = macroBasis(unit, unit_g);
     const body = {
-      name, emoji: (f.bcEmoji ?? '').trim() || '📦', category, unit,
+      name, emoji: (f.bcEmoji ?? '').trim() || '📦', category, unit, unit_g,
       step: unit === 'g' || unit === 'ml' ? 50 : 1,
       pack_size: pack, low_at: null,
       kcal_per_unit: kcalIn == null ? null : Math.round((kcalIn / mult) * 1000) / 1000,

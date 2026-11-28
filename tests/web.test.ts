@@ -134,6 +134,14 @@ describe('v2 sheets and helpers', () => {
     expect(macroBasis('ml')).toEqual({ mult: 100, label: '100ml' });
     expect(macroBasis('pc')).toEqual({ mult: 1, label: '1 pc' });
     expect(macroBasis('portion')).toEqual({ mult: 1, label: '1 portion' });
+    expect(macroBasis('level')).toEqual({ mult: 1, label: '1 full container' });
+    expect(macroBasis('pc', 50)).toEqual({ mult: 2, label: '100g' });
+    expect(macroBasis('g', 50)).toEqual({ mult: 100, label: '100g' });
+    expect(macroBasis('pc', 0).label).toBe('1 pc');
+
+    const perG = itemToFields({ ...fixture.items.find(i => i.id === 1)!, unit_g: 60, kcal_per_unit: 78 });
+    expect(perG.itemUnitG).toBe('60');
+    expect(perG.itemKcal).toBe('130');
 
     const beefFields = itemToFields(fixture.items.find(i => i.id === 4)!);
     expect(beefFields.itemKcal).toBe('210');

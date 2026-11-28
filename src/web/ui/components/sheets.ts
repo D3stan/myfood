@@ -11,8 +11,8 @@ import { VERB, clock, hourToTime, levelName, stepOf, unitOf, userOf } from './bi
 import type { V } from './bits.ts';
 import { stepper } from './stepper.ts';
 
-const field = (f: Record<string, string>, id: string, label: string, dec = false) =>
-  html`<label class="field" for="f-${id}">${label}</label><input id="f-${id}" type="text" inputmode="${dec ? 'decimal' : 'text'}" data-f="${id}" value="${f[id] ?? ''}" autocomplete="off">`;
+const field = (f: Record<string, string>, id: string, label: string, dec = false, rerender = false) =>
+  html`<label class="field" for="f-${id}">${label}</label><input id="f-${id}" type="text" inputmode="${dec ? 'decimal' : 'text'}" data-f="${id}" ${rerender ? html`data-c="rerender"` : ''} value="${f[id] ?? ''}" autocomplete="off">`;
 
 const select = (f: Record<string, string>, id: string, label: string, options: readonly (string | readonly [string, string])[], changeAction?: string) =>
   html`<label class="field" for="f-${id}">${label}</label><select id="f-${id}" data-f="${id}" ${changeAction ? html`data-c="${changeAction}"` : ''}>${options.map(o => {
@@ -20,35 +20,43 @@ const select = (f: Record<string, string>, id: string, label: string, options: r
     return html`<option value="${val}" ${f[id] === val ? 'selected' : ''}>${text}</option>`;
   })}</select>`;
 
-export const macroBasis = (unit: Unit): { mult: number; label: string } =>
-  unit === 'g' || unit === 'ml' ? { mult: 100, label: `100${unit}` } : { mult: 1, label: `1 ${unit}` };
+/** What macro fields are "per": 100 g/ml, else 100 g when grams-per-unit is known, else one unit. Price passes no unit_g. */
+export const macroBasis = (unit: Unit, unit_g?: number | null): { mult: number; label: string } =>
+  unit === 'g' || unit === 'ml' ? { mult: 100, label: `100${unit}` }
+  : unit_g != null && unit_g > 0 ? { mult: 100 / unit_g, label: '100g' }
+  : { mult: 1, label: unit === 'level' ? '1 full container' : `1 ${unit}` };
+
+const gramsLabel = (unit: Unit) => unit === 'level' ? 'Grams in a full container' : `Grams per ${unit}`;
 
 export const itemFields = (f: Record<string, string>, isNew: boolean) => {
   const unit = (UNITS.includes(f.unit as Unit) ? f.unit : 'pc') as Unit;
-  const { label } = macroBasis(unit);
+  const { label } = macroBasis(unit, Number((f.itemUnitG ?? '').replace(',', '.')));
+  const { label: priceLabel } = macroBasis(unit);
   return html`
     ${field(f, 'name', 'Name')}${field(f, 'emoji', 'Emoji')}${select(f, 'category', 'Category', CATEGORIES)}${select(f, 'unit', 'Unit', UNITS, 'rerender')}
     ${select(f, 'itemOwner', 'Who owns this?', [['shared', 'Shared (household)'], ['mine', 'Mine (personal)']])}
     <label class="field" for="f-itemExpiry">Expires</label><input id="f-itemExpiry" type="date" data-f="itemExpiry" value="${f.itemExpiry ?? ''}">
     ${field(f, 'step', 'One tap changes by', true)}${field(f, 'pack', 'Units in a pack', true)}
     ${field(f, 'low', 'Running low at (empty = only when out)', true)}
+    ${unit === 'g' || unit === 'ml' ? '' : field(f, 'itemUnitG', `${gramsLabel(unit)} (optional)`, true, true)}
     ${field(f, 'itemKcal', `Calories (kcal / ${label})`, true)}${field(f, 'itemProtein', `Protein (g / ${label})`, true)}${field(f, 'itemFat', `Fat (g / ${label})`, true)}${field(f, 'itemCarbs', `Carbs (g / ${label})`, true)}
-    ${field(f, 'itemPrice', `Price (per ${label}, empty = unknown)`, true)}
+    ${field(f, 'itemPrice', `Price (per ${priceLabel}, empty = unknown)`, true)}
     ${isNew ? field(f, 'start', 'How much is there now? (optional)', true) : ''}`;
 };
 
 export const itemToFields = (i: Item): Record<string, string> => {
-  const { mult } = macroBasis(i.unit);
+  const { mult } = macroBasis(i.unit, i.unit_g), { mult: priceMult } = macroBasis(i.unit);
   return {
     name: i.name, emoji: i.emoji, category: i.category, unit: i.unit,
     step: fmtNum(i.step), pack: fmtNum(i.pack_size), low: i.low_at == null ? '' : fmtNum(i.low_at),
+    itemUnitG: i.unit_g == null ? '' : fmtNum(i.unit_g),
     itemOwner: i.owner_id == null ? 'shared' : 'mine',
     itemExpiry: i.expires_at ?? '',
     itemKcal: i.kcal_per_unit == null ? '' : fmtNum(i.kcal_per_unit * mult),
     itemProtein: i.protein_per_unit == null ? '' : fmtNum(i.protein_per_unit * mult),
     itemFat: i.fat_per_unit == null ? '' : fmtNum(i.fat_per_unit * mult),
     itemCarbs: i.carbs_per_unit == null ? '' : fmtNum(i.carbs_per_unit * mult),
-    itemPrice: i.cost_per_unit_cents == null ? '' : fmtCost(i.cost_per_unit_cents * mult, ''),
+    itemPrice: i.cost_per_unit_cents == null ? '' : fmtCost(i.cost_per_unit_cents * priceMult, ''),
     buyCost: '',
   };
 };
@@ -77,7 +85,7 @@ export function itemSheet(v: V, sh: Sheet) {
   const eatQty = usePortions ? Math.round(rawQ * it.portion_g! * 1000) / 1000 : rawQ;
   const overdraw = it.unit !== 'level' && eatQty > n;
   const owner = it.owner_id == null ? null : st.users.find(u => u.id === it.owner_id);
-  const { mult, label } = macroBasis(it.unit);
+  const { mult, label } = macroBasis(it.unit, it.unit_g), { mult: priceMult, label: priceLabel } = macroBasis(it.unit);
   const metaBits: string[] = [
     owner ? `${owner.emoji} ${owner.name}'s` : 'Shared',
     ...(it.expires_at ? [`Expires ${it.expires_at}`] : []),
@@ -89,14 +97,14 @@ export function itemSheet(v: V, sh: Sheet) {
           it.carbs_per_unit != null ? `${fmtNum(it.carbs_per_unit * mult)}g C` : '',
         ].filter(Boolean).join(' · ')} / ${label}`]
       : []),
-    ...(it.cost_per_unit_cents != null ? [`${fmtCost(it.cost_per_unit_cents * mult, st.currency)} / ${label}`] : []),
+    ...(it.cost_per_unit_cents != null ? [`${fmtCost(it.cost_per_unit_cents * priceMult, st.currency)} / ${priceLabel}`] : []),
   ];
   return html`<h2 id="sheet-title">${it.emoji} ${it.name}</h2>
     <p class="stock center">${it.unit === 'level' ? html`${level(n)} ${levelName(levelParts(n).open)}`
       : ports != null ? `${fmtNum(ports)} port · ${fmtNum(n)} g` : `${fmtNum(n)} ${it.unit}`}${owed > 0 ? html` <span class="debt-badge">${fmtNum(owed)} owed</span>` : ''}</p>
     <p class="small muted center" style="margin:-2px 0 10px">${metaBits.join(' · ')}</p>
     ${(ui.prices[it.id] ?? []).length ? html`<div id="price-history" style="margin:0 0 10px"><p class="small muted center" style="margin:0 0 2px">Price history</p>
-      ${ui.prices[it.id]!.map(p => html`<div class="row small"><span class="grow">${isoDate(p.at)}</span><span>${fmtCost(p.unit_cents * mult, st.currency)} / ${label}</span></div>`)}</div>` : ''}
+      ${ui.prices[it.id]!.map(p => html`<div class="row small"><span class="grow">${isoDate(p.at)}</span><span>${fmtCost(p.unit_cents * priceMult, st.currency)} / ${priceLabel}</span></div>`)}</div>` : ''}
     ${(() => {
       const d = (ui.deals[it.id]?.offers ?? []).reduce<ItemDeal | null>((b, o) => (!b || o.unit_cents < b.unit_cents ? o : b), null);
       if (!d) return '';
