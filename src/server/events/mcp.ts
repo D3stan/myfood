@@ -23,7 +23,7 @@ export function registerEventTools(server: McpServer, { db, now, defaultUserId, 
     'list_events',
     {
       title: 'List Events',
-      description: 'Query the full event ledger newest first using before_at + before_seq to paginate beyond 500 events. Set format=csv for a flat event-line table that is easy to load into pandas. On level items, an eat event line with is_set=true records the remaining level of the open container; buy adds containers and adjust sets the exact total container count.',
+      description: 'Query the full event ledger newest first using before_at + before_seq to paginate beyond 500 events. Set format=csv for a flat event-line table that is easy to load into pandas. On level items, an eat event line with is_set=true records the remaining level of the open container, and the macros (per FULL container) of the part used up count toward daily nutrition; buy adds containers and adjust sets the exact total container count.',
       inputSchema: {
         user_id: z.number().int().positive().optional().describe('Filter by user ID'),
         kind: Kind.optional().describe('Filter by kind: buy, eat, or adjust'),

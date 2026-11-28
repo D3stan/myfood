@@ -42,6 +42,21 @@ export function computeStock(lines: Iterable<EventLine & { kind?: Kind }>): Map<
   return stock;
 }
 
+/** Macros of the container fraction a level eat set line used up (prev stock to new level), at the item's per-container rates; only known rates. */
+export function levelEatMacros(
+  it: Pick<Item, 'kcal_per_unit' | 'protein_per_unit' | 'fat_per_unit' | 'carbs_per_unit'>,
+  prev: number,
+  line: EventLine,
+): Pick<EventLine, 'kcal' | 'protein_g' | 'fat_g' | 'carbs_g'> {
+  const eaten = Math.max(0, prev - nextStock(prev, line, 'eat'));
+  const out: Pick<EventLine, 'kcal' | 'protein_g' | 'fat_g' | 'carbs_g'> = {};
+  if (it.kcal_per_unit != null) out.kcal = Math.round(eaten * it.kcal_per_unit);
+  if (it.protein_per_unit != null) out.protein_g = round1(eaten * it.protein_per_unit);
+  if (it.fat_per_unit != null) out.fat_g = round1(eaten * it.fat_per_unit);
+  if (it.carbs_per_unit != null) out.carbs_g = round1(eaten * it.carbs_per_unit);
+  return out;
+}
+
 /** Turns a request body into stored lines. unitOf returns undefined for an unknown item, and that line is dropped. */
 export function toLines(body: Pick<EventBody, 'kind' | 'lines'>, unitOf: (itemId: number) => Unit | undefined): EventLine[] {
   const out: EventLine[] = [];
@@ -106,6 +121,7 @@ export function applyOps(server: State, ops: PendingOp[]): State {
     for (const l of lines) {
       const it = byId.get(l.item_id);
       if (!it) { l.value_cents = 0; continue; } // the jolly (eat out) is not in items: no stock, nothing unpriced
+      if (b.kind === 'eat' && l.is_set && it.unit === 'level') Object.assign(l, levelEatMacros(it, it.stock, l));
       it.stock = nextStock(it.stock, l, b.kind);
       if (b.kind === 'eat' && !l.is_set) {
         usual[l.item_id] = -l.qty;

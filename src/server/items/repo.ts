@@ -37,7 +37,7 @@ export function createItem(db: Db, b: ItemBody, now: number): void {
         db,
         `UPDATE items SET
            name = ?, emoji = ?, category = ?, unit = ?, step = ?, pack_size = ?, low_at = ?,
-           owner_id = ?, is_cooked = ?, portion_g = ?, expires_at = ?, shelf_life_days = ?,
+           owner_id = ?, is_cooked = ?, portion_g = ?, unit_g = ?, expires_at = ?, shelf_life_days = ?,
            kcal_per_unit = ?, protein_per_unit = ?, fat_per_unit = ?, carbs_per_unit = ?, cost_per_unit_cents = ?, archived_at = NULL
          WHERE id = ?`,
         b.name,
@@ -50,6 +50,7 @@ export function createItem(db: Db, b: ItemBody, now: number): void {
         ownerId,
         b.is_cooked ? 1 : 0,
         b.portion_g ?? null,
+        b.unit_g ?? null,
         b.expires_at ?? null,
         b.shelf_life_days ?? null,
         b.kcal_per_unit ?? null,
@@ -65,8 +66,8 @@ export function createItem(db: Db, b: ItemBody, now: number): void {
           db,
           `INSERT INTO items(
              name, name_key, emoji, category, unit, step, pack_size, low_at,
-             owner_id, is_cooked, portion_g, expires_at, shelf_life_days, kcal_per_unit, protein_per_unit, fat_per_unit, carbs_per_unit, cost_per_unit_cents, created_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             owner_id, is_cooked, portion_g, unit_g, expires_at, shelf_life_days, kcal_per_unit, protein_per_unit, fat_per_unit, carbs_per_unit, cost_per_unit_cents, created_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           b.name,
           nameKey(b.name),
           b.emoji,
@@ -78,6 +79,7 @@ export function createItem(db: Db, b: ItemBody, now: number): void {
           ownerId,
           b.is_cooked ? 1 : 0,
           b.portion_g ?? null,
+          b.unit_g ?? null,
           b.expires_at ?? null,
           b.shelf_life_days ?? null,
           b.kcal_per_unit ?? null,
@@ -209,6 +211,7 @@ export interface ItemRowFull {
   owner_id: number | null;
   is_cooked: number;
   portion_g: number | null;
+  unit_g: number | null;
   expires_at: string | null;
   shelf_life_days: number | null;
   kcal_per_unit: number | null;
@@ -265,6 +268,7 @@ function toHydratedItem(
     owner_id: row.owner_id,
     is_cooked: !!row.is_cooked,
     portion_g: row.portion_g,
+    unit_g: row.unit_g,
     portions: portionCount({ unit: row.unit, portion_g: row.portion_g }, stock),
     is_low: isLow({ stock, low_at: row.low_at }),
     expires_at: row.expires_at,
@@ -288,7 +292,7 @@ export function loadHydratedItems(db: Db, nowMs: number, includeArchived = false
   return all<ItemRowFull>(
     db,
     `SELECT id, name, name_key, emoji, category, unit, step, pack_size, low_at,
-            owner_id, is_cooked, portion_g, expires_at, shelf_life_days,
+            owner_id, is_cooked, portion_g, unit_g, expires_at, shelf_life_days,
             kcal_per_unit, protein_per_unit, fat_per_unit, carbs_per_unit, cost_per_unit_cents, archived_at, created_at
      FROM items ${where}`,
   )
@@ -301,7 +305,7 @@ export function getHydratedItemById(db: Db, itemId: number, nowMs: number, inclu
   const row = get<ItemRowFull>(
     db,
     `SELECT id, name, name_key, emoji, category, unit, step, pack_size, low_at,
-            owner_id, is_cooked, portion_g, expires_at, shelf_life_days,
+            owner_id, is_cooked, portion_g, unit_g, expires_at, shelf_life_days,
             kcal_per_unit, protein_per_unit, fat_per_unit, carbs_per_unit, cost_per_unit_cents, archived_at, created_at
      FROM items WHERE ${where}`,
     itemId,

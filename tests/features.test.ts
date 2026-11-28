@@ -895,3 +895,38 @@ test('barcodes: country setting, ?refresh=1, and incomplete-nutrition TTL revali
   expect(rAnon.found).toBe(true);
   expect(rAnon.product?.brand).toBe('NoName');
 });
+
+test('level eat reading snapshots macros per full container, counts in daily totals without touching value or no_kcal, back-dated uses stock then', async () => {
+  const s0 = await mk('Olive oil', 'level', { kcal_per_unit: 3000, protein_per_unit: 0, unit_g: 800 });
+  const oil = idOf(s0, 'Olive oil');
+  expect(s0.items.find(i => i.id === oil)!.unit_g).toBe(800);
+  await st('POST', '/api/events', { cid: 'oil-buy-1', at: clock - 3000, kind: 'buy', lines: [{ item_id: oil, qty: 2 }] });
+  const lineOf = (s: State, cid: string) => s.events.find(e => e.cid === cid)!.lines[0]!;
+  // 2 containers -> open 0.5 of the second: 0.5 used.
+  const s1 = await st('POST', '/api/events', { cid: 'oil-eat-1', at: clock - 2000, kind: 'eat', lines: [{ item_id: oil, qty: 0.5, kcal: 4999 }] });
+  expect(lineOf(s1, 'oil-eat-1')).toMatchObject({ kcal: 1500, protein_g: 0 });
+  expect(lineOf(s1, 'oil-eat-1').carbs_g).toBeUndefined();
+  expect(lineOf(s1, 'oil-eat-1').value_cents).toBeUndefined();
+  expect(s1.daily_nutrition).toEqual([{ day: isoDate(clock), user_id: s1.me.id, kcal: 1500, protein_g: 0, fat_g: 0, carbs_g: null, value_cents: 0, unpriced: 0, no_kcal: 0 }]);
+  // Back-dated between buy and oil-1: stock then was 2 (open 1) -> 0.75 left means 0.25 used.
+  const s2 = await st('POST', '/api/events', { cid: 'oil-eat-0', at: clock - 2500, kind: 'eat', lines: [{ item_id: oil, qty: 0.75 }] });
+  expect(lineOf(s2, 'oil-eat-0').kcal).toBe(750);
+  expect(s2.daily_nutrition[0]!.kcal).toBe(2250);
+  // Editing the reading recomputes from the stock before it (open 0.75 -> 0.25 = 0.5 used).
+  const s3 = await st('PATCH', '/api/events/oil-eat-1', { lines: [{ item_id: oil, qty: 0.25 }] });
+  expect(lineOf(s3, 'oil-eat-1').kcal).toBe(1500);
+  expect(s3.daily_nutrition[0]!.kcal).toBe(2250);
+  expect(s3.daily_nutrition[0]!.no_kcal).toBe(0);
+});
+
+test('barcode lookup returns unit_g (serving grams) for a pc product, none for g products', async () => {
+  const off = (product: Record<string, unknown>) => vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ status: 1, product })));
+  try {
+    off({ product_name: 'Bar', quantity: '3 bars', serving_quantity: 40, nutriments: { carbohydrates_serving: 22 } });
+    expect(await defaultBarcodeLookup('5701234567894')).toMatchObject({ unit: 'pc', unit_g: 40 });
+    off({ product_name: 'Muesli', quantity: '500 g', nutriments: { carbohydrates_100g: 60 } });
+    expect((await defaultBarcodeLookup('5701234567895'))!.unit_g).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -193,7 +193,7 @@ test('a v7 database migrates to v8 with notify_deals on', () => {
   old.prepare('INSERT INTO users(name, emoji, code_hash, created_at) VALUES (?, ?, ?, 0)').run('A', 'x', 'h');
   old.exec('PRAGMA user_version = 7');
   migrate(old);
-  expect(get<{ user_version: number }>(old, 'PRAGMA user_version')!.user_version).toBe(8);
+  expect(get<{ user_version: number }>(old, 'PRAGMA user_version')!.user_version).toBe(9);
   expect(get<{ notify_deals: number }>(old, 'SELECT notify_deals FROM users')!.notify_deals).toBe(1);
   migrate(old);
 });

@@ -8,13 +8,16 @@ export function fail(status: 400 | 401 | 403 | 404 | 409 | 429, message: string)
   throw Object.assign(new Error(message), { status });
 }
 
-/** Stock of every item over all events that are not undone, oldest first. Not floored. */
-export function allStock(db: Db): Map<number, number> {
+/** Stock of every item over all events that are not undone, oldest first. Not floored. `opts.before` keeps only events ordered before that (at, seq); `opts.itemId` only that item. */
+export function allStock(db: Db, opts: { before?: { at: number; seq: number }; itemId?: number } = {}): Map<number, number> {
+  const { before, itemId } = opts;
   return computeStock(
     all<{ item_id: number; qty: number; is_set: number; kind: EventBody['kind'] }>(
       db,
       `SELECT l.item_id, l.qty, l.is_set, e.kind FROM event_lines l JOIN events e ON e.cid = l.event_cid
-       WHERE e.undone_at IS NULL ORDER BY e.at, e.seq, l.rowid`,
+       WHERE e.undone_at IS NULL${before ? ' AND (e.at < ? OR (e.at = ? AND e.seq < ?))' : ''}${itemId !== undefined ? ' AND l.item_id = ?' : ''} ORDER BY e.at, e.seq, l.rowid`,
+      ...(before ? [before.at, before.at, before.seq] : []),
+      ...(itemId !== undefined ? [itemId] : []),
     ).map(l => ({ item_id: l.item_id, qty: l.qty, is_set: !!l.is_set, kind: l.kind })),
   );
 }

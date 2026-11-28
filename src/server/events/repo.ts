@@ -1,5 +1,5 @@
 import { addDays, isoDate, isoWeek } from '../../shared/dates.ts';
-import { levelParts, nextStock, shown, toLines } from '../../shared/stock.ts';
+import { levelEatMacros, levelParts, nextStock, shown, toLines } from '../../shared/stock.ts';
 import type { EventBody, EventLine, EventPatch, FoodEvent, ItemPrice, Source, Unit } from '../../shared/types.ts';
 import type { Db } from '../db.ts';
 import { all, bumpRev, get, jollyId, run, transaction } from '../db.ts';
@@ -86,12 +86,12 @@ export function annotateLevelReadings(db: Db, events: FoodEvent[]): void {
   }
 }
 
-function snapshotLineNutrition(db: Db, lines: EventLine[], snapshotNutrition: boolean): EventLine[] {
+/** `at`/`seq` locate the event in history; a level eat set line snapshots the macros of the container fraction used since the item's stock then. */
+function snapshotLineNutrition(db: Db, lines: EventLine[], snapshotNutrition: boolean, at: number, seq: number): EventLine[] {
   if (!snapshotNutrition) return lines;
   type Rate = { kcal_per_unit: number | null; protein_per_unit: number | null; fat_per_unit: number | null; carbs_per_unit: number | null; cost_per_unit_cents: number | null };
   const rates = new Map<number, Rate>();
   return lines.map(l => {
-    if (l.is_set) return l;
     let rate = rates.get(l.item_id);
     if (!rate) {
       rate = get<Rate>(
@@ -101,6 +101,8 @@ function snapshotLineNutrition(db: Db, lines: EventLine[], snapshotNutrition: bo
       ) ?? { kcal_per_unit: null, protein_per_unit: null, fat_per_unit: null, carbs_per_unit: null, cost_per_unit_cents: null };
       rates.set(l.item_id, rate);
     }
+    // In an eat event a set line is a level reading: snapshot what it used up. Never a value (it is a level, not an amount).
+    if (l.is_set) return { ...l, ...levelEatMacros(rate, allStock(db, { before: { at, seq }, itemId: l.item_id }).get(l.item_id) ?? 0, l) };
     const q = Math.abs(l.qty);
     const kcal = l.kcal ?? (rate.kcal_per_unit != null ? Math.round(q * rate.kcal_per_unit) : null);
     const protein_g = l.protein_g ?? (rate.protein_per_unit != null ? round1(q * rate.protein_per_unit) : null);
@@ -186,7 +188,7 @@ export function insertEvent(db: Db, e: NewEvent): number {
     costCents,
     countsNutrition ? 1 : 0,
   );
-  const preparedLines = snapshotLineNutrition(db, e.lines, e.kind === 'eat' && countsNutrition);
+  const preparedLines = snapshotLineNutrition(db, e.lines, e.kind === 'eat' && countsNutrition, e.at, seq);
   insertLines(db, e.cid, preparedLines);
   if (e.kind === 'buy') learnBuyPrices(db, e.lines, costCents);
   return seq;
@@ -306,9 +308,9 @@ export function createEvent(
 export function editEvent(db: Db, cid: string, body: EventPatch): Map<number, number> {
   return transaction(db, () => {
     const prevStocks = allStock(db);
-    const ev = get<{ at: number; kind: EventBody['kind']; cost_cents: number | null; counts_nutrition: number; note: string | null }>(
+    const ev = get<{ at: number; seq: number; kind: EventBody['kind']; cost_cents: number | null; counts_nutrition: number; note: string | null }>(
       db,
-      'SELECT at, kind, cost_cents, counts_nutrition, note FROM events WHERE cid = ? AND undone_at IS NULL',
+      'SELECT at, seq, kind, cost_cents, counts_nutrition, note FROM events WHERE cid = ? AND undone_at IS NULL',
       cid,
     );
     if (!ev) fail(404, 'No such event');
@@ -332,7 +334,7 @@ export function editEvent(db: Db, cid: string, body: EventPatch): Map<number, nu
     const nextNote = body.note !== undefined ? (body.note || null) : ev.note;
     run(db, 'UPDATE events SET cost_cents = ?, note = ? WHERE cid = ?', nextCost, nextNote, cid);
     run(db, 'DELETE FROM event_lines WHERE event_cid = ?', cid);
-    const prepared = snapshotLineNutrition(db, lines, ev.kind === 'eat' && !!ev.counts_nutrition);
+    const prepared = snapshotLineNutrition(db, lines, ev.kind === 'eat' && !!ev.counts_nutrition, ev.at, ev.seq);
     insertLines(db, cid, prepared);
     if (ev.kind === 'buy') learnBuyPrices(db, lines, nextCost);
     bumpRev(db);

@@ -2,7 +2,7 @@
 import { addDays, isoDate, isoWeek, weekRange } from '../shared/dates.ts';
 import { computeDailyNutrition } from '../shared/nutrition.ts';
 import { paidRows } from '../shared/spend.ts';
-import { applyOps, nextStock, toLines } from '../shared/stock.ts';
+import { applyOps, computeStock, levelEatMacros, nextStock, toLines } from '../shared/stock.ts';
 import { nameKey } from '../shared/text.ts';
 import { CATEGORIES } from '../shared/types.ts';
 import type {
@@ -161,6 +161,7 @@ function itemBase(
     owner_id: null,
     is_cooked: false,
     portion_g: null,
+    unit_g: null,
     expires_at: null,
     shelf_life_days: null,
     kcal_per_unit: null,
@@ -911,9 +912,13 @@ export function createDemoApi(initial: State = createDemoState()): (method: stri
         if (it && !l.is_set) it.stock = round(it.stock - l.qty);
       }
       const nextLines = toLines({ kind: ev.kind, lines: patch.lines }, id => (id === st.jolly_id ? 'portion' : st.items.find(i => i.id === id)?.unit));
+      const older = st.events.slice(st.events.indexOf(ev) + 1).reverse().flatMap(e => e.lines.map(l => ({ ...l, kind: e.kind })));
       for (const l of nextLines) {
         const it = st.items.find(i => i.id === l.item_id);
-        if (it) it.stock = nextStock(it.stock, l, ev.kind);
+        if (!it) continue;
+        // A level reading snapshots what it used up since the stock before this event.
+        if (ev.kind === 'eat' && l.is_set && it.unit === 'level' && ev.counts_nutrition) Object.assign(l, levelEatMacros(it, computeStock(older.filter(o => o.item_id === it.id)).get(it.id) ?? 0, l));
+        it.stock = nextStock(it.stock, l, ev.kind);
       }
       ev.lines = snapshotLines(nextLines, st.items, ev.counts_nutrition);
       if (patch.cost_cents !== undefined) ev.cost_cents = patch.cost_cents ?? null;
@@ -958,6 +963,7 @@ export function createDemoApi(initial: State = createDemoState()): (method: stri
           owner_id: ownerId,
           is_cooked: !!b.is_cooked,
           portion_g: b.portion_g ?? null,
+          unit_g: b.unit_g ?? null,
           expires_at: b.expires_at ?? null,
           shelf_life_days: b.shelf_life_days ?? null,
           kcal_per_unit: b.kcal_per_unit ?? null,
@@ -987,6 +993,7 @@ export function createDemoApi(initial: State = createDemoState()): (method: stri
       if (b.owner_id !== undefined) it.owner_id = b.owner_id ?? null;
       if (b.is_cooked !== undefined) it.is_cooked = b.is_cooked;
       if (b.portion_g !== undefined) it.portion_g = b.portion_g ?? null;
+      if (b.unit_g !== undefined) it.unit_g = b.unit_g ?? null;
       if (b.expires_at !== undefined) it.expires_at = b.expires_at ?? null;
       if (b.shelf_life_days !== undefined) it.shelf_life_days = b.shelf_life_days ?? null;
       if (b.kcal_per_unit !== undefined) it.kcal_per_unit = b.kcal_per_unit ?? null;
@@ -1093,6 +1100,7 @@ export function createDemoApi(initial: State = createDemoState()): (method: stri
                   protein_per_unit: ni.protein_per_unit ?? null,
                   fat_per_unit: ni.fat_per_unit ?? null,
                   carbs_per_unit: ni.carbs_per_unit ?? null,
+                  unit_g: ni.unit_g ?? null,
                 },
               );
               st.items.push(created);
@@ -1108,6 +1116,7 @@ export function createDemoApi(initial: State = createDemoState()): (method: stri
           const cost_cents = l.price != null ? Math.round(l.price * 100) : undefined;
           const [line] = toLines({ kind: ev.kind, lines: [{ item_id: it.id, qty, expires_at, cost_cents }] }, () => it.unit);
           if (!line) continue;
+          if (ev.kind === 'eat' && line.is_set && it.unit === 'level') Object.assign(line, levelEatMacros(it, it.stock, line));
           it.stock = nextStock(it.stock, line, ev.kind);
           if (ev.kind === 'buy') {
             if (expires_at) it.expires_at = expires_at;

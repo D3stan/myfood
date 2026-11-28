@@ -215,4 +215,10 @@ export function migrate(db: Db): void {
       db.exec('PRAGMA user_version = 8');
     });
   }
+  if (version < 9) {
+    transaction(db, () => {
+      addCol(db, 'items', 'unit_g', 'REAL');
+      db.exec('PRAGMA user_version = 9');
+    });
+  }
 }
