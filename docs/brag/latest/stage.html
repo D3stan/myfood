@@ -1,0 +1,1617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MyFood Launch Stage</title>
+<style>
+  @font-face {
+    font-family: "Patrick Hand";
+    src: url("/fonts/patrick-hand-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "Permanent Marker";
+    src: url("/fonts/permanent-marker-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+</style>
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/components.css">
+<style>
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--paper) radial-gradient(rgba(29,26,22,.13) 2px, transparent 2.2px) 0 0 / 28px 28px;
+    color: var(--ink);
+    font-family: "Patrick Hand", cursive;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+  }
+
+  #paper-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(93,84,70,0.12) 100%),
+      linear-gradient(180deg, rgba(29,26,22,0.04) 0%, transparent 10%, transparent 90%, rgba(29,26,22,0.06) 100%);
+    z-index: 1;
+  }
+
+  .scene {
+    position: absolute;
+    top: 265px;
+    left: 150px;
+    width: 780px;
+    height: 1255px; /* y: 265..1520, x: 150..930 — strictly inside vertical safe zone */
+    display: none;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    z-index: 5;
+  }
+
+  #safe-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 999;
+    pointer-events: none;
+    display: none;
+  }
+  #safe-overlay .band-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 250px;
+    background: rgba(217, 65, 43, 0.28);
+    border-bottom: 3px dashed #d9412b;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 8px; font: 700 22px monospace; color: #7a1208;
+  }
+  #safe-overlay .band-bottom {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 384px;
+    background: rgba(217, 65, 43, 0.28);
+    border-top: 3px dashed #d9412b;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 8px; font: 700 22px monospace; color: #7a1208;
+  }
+  #safe-overlay .band-right {
+    position: absolute; top: 960px; right: 0; width: 140px; height: 576px;
+    background: rgba(43, 95, 168, 0.30);
+    border-left: 3px dashed #2b5fa8;
+    display: flex; align-items: center; justify-content: center;
+    writing-mode: vertical-rl; font: 700 20px monospace; color: #103263;
+  }
+
+  /* Shared typography & stamps */
+  .yc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    align-self: flex-start;
+    background: var(--gold);
+    border: 4px solid var(--ink);
+    border-radius: 6px 12px 6px 14px / 12px 6px 14px 6px;
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 8px 20px;
+    font-family: "Permanent Marker", cursive;
+    font-size: 26px;
+    letter-spacing: 0.8px;
+    color: var(--ink);
+  }
+  .yc-pill .yc-sq {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    background: var(--red);
+    color: #fff;
+    border: 3px solid var(--ink);
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .step-num {
+    display: inline-grid;
+    place-items: center;
+    width: 70px;
+    height: 70px;
+    flex: none;
+    background: var(--gold);
+    border: 4px solid var(--ink);
+    border-radius: 10px 16px 12px 18px / 16px 10px 18px 12px;
+    box-shadow: 5px 5px 0 var(--ink);
+    font-family: "Permanent Marker", cursive;
+    font-size: 36px;
+    transform: rotate(-3deg);
+  }
+  .step-title {
+    font-family: "Permanent Marker", cursive;
+    font-size: 62px;
+    line-height: 1.02;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  /* ==================== SCENE 1: HOOK ==================== */
+  #scene-1 {
+    justify-content: center;
+    gap: 26px;
+  }
+  .s1-headline {
+    font-family: "Permanent Marker", cursive;
+    font-size: 82px;
+    line-height: 1.05;
+    margin: 4px 0 0;
+    color: var(--ink);
+  }
+  .s1-headline .red-word {
+    color: var(--red);
+    display: inline-block;
+    position: relative;
+  }
+  .s1-headline .red-word::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 8px;
+    background: var(--gold);
+    border: 2px solid var(--ink);
+    transform: rotate(-1deg);
+    z-index: -1;
+  }
+  .s1-sub {
+    font-size: 40px;
+    line-height: 1.2;
+    color: var(--muted);
+    margin: 0;
+  }
+  .s1-note {
+    position: relative;
+    background: var(--note);
+    border: 4px solid var(--ink);
+    border-radius: var(--wob);
+    box-shadow: 8px 8px 0 rgba(29,26,22,0.38);
+    padding: 26px 32px 62px;
+    margin-top: 8px;
+    transform: rotate(-1.2deg);
+  }
+  .s1-note-title {
+    font-family: "Permanent Marker", cursive;
+    font-size: 34px;
+    margin: 0 0 14px;
+    color: var(--ink);
+  }
+  .s1-check {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 34px;
+    line-height: 1.35;
+    padding: 8px 0;
+    border-bottom: 3px dashed rgba(29,26,22,0.22);
+  }
+  .s1-check:last-of-type { border-bottom: 0; }
+  .s1-box {
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--ink);
+    background: var(--card);
+    flex: none;
+    display: grid;
+    place-items: center;
+    font-family: "Permanent Marker", cursive;
+    font-size: 22px;
+    color: var(--red);
+  }
+  .s1-txt {
+    position: relative;
+    display: inline-block;
+  }
+  .s1-strike {
+    position: absolute;
+    left: -4px;
+    top: 52%;
+    height: 6px;
+    background: var(--red);
+    border-radius: 3px;
+    transform: rotate(-0.8deg);
+    transform-origin: left center;
+  }
+  .s1-stamp {
+    position: absolute;
+    right: 26px;
+    bottom: -24px;
+    border: 6px solid var(--red);
+    border-radius: 10px;
+    padding: 6px 24px;
+    font-family: "Permanent Marker", cursive;
+    font-size: 44px;
+    color: var(--red);
+    background: var(--card);
+    box-shadow: 5px 5px 0 rgba(29, 26, 22, 0.35);
+    letter-spacing: 2px;
+  }
+
+  /* ==================== SCENE 2: REVEAL + MCP ==================== */
+  #scene-2 {
+    justify-content: center;
+    gap: 0;
+  }
+  .s2-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .egg-badge {
+    width: 118px;
+    height: 118px;
+    border: 4px solid var(--ink);
+    border-radius: 22px;
+    box-shadow: 6px 6px 0 var(--ink);
+    overflow: hidden;
+    flex: none;
+    background: var(--gold);
+    transform: rotate(-3deg);
+  }
+  .egg-badge img {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .s2-brand-name {
+    font-family: "Permanent Marker", cursive;
+    font-size: 94px;
+    line-height: 0.95;
+    color: var(--red);
+    transform: rotate(-2deg);
+    margin: 0;
+  }
+  .s2-claim {
+    font-family: "Permanent Marker", cursive;
+    font-size: 46px;
+    line-height: 1.18;
+    margin: 20px 0 0;
+    color: var(--ink);
+  }
+  .s2-claim .hl {
+    background: var(--gold);
+    padding: 2px 12px;
+    border: 3px solid var(--ink);
+    display: inline-block;
+    transform: rotate(-1deg);
+    margin-right: 6px;
+  }
+
+  .mcp-real-card {
+    background: var(--card);
+    border: 4px solid var(--ink);
+    border-radius: var(--wob);
+    box-shadow: 7px 7px 0 var(--ink);
+    padding: 24px 26px;
+    margin-top: 26px;
+  }
+  .mcp-real-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .mcp-real-head h2 {
+    font-size: 40px;
+    margin: 0;
+  }
+  .mcp-scope-pill {
+    background: var(--green-bg);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    padding: 4px 16px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .mcp-url-note {
+    background: var(--note);
+    border: 3px solid var(--ink);
+    padding: 16px 18px;
+    box-shadow: 4px 4px 0 rgba(29,26,22,0.3);
+    transform: rotate(-0.4deg);
+  }
+  .mcp-url-label {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .mcp-url-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mcp-url-code {
+    flex: 1;
+    background: #fff;
+    border: 3px solid var(--ink);
+    padding: 10px 14px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .mcp-copy-btn {
+    border: 3px solid var(--ink);
+    background: var(--card);
+    color: var(--ink);
+    font-family: "Permanent Marker", cursive;
+    font-size: 24px;
+    padding: 10px 18px;
+    border-radius: 6px 10px 6px 12px;
+    box-shadow: 4px 4px 0 var(--ink);
+    white-space: nowrap;
+  }
+  .mcp-copy-btn.copied {
+    background: var(--green-bg);
+    color: var(--ink);
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .s2-pipes {
+    width: 100%;
+    height: 92px;
+    display: block;
+    overflow: visible;
+    margin-top: 2px;
+  }
+
+  .s2-assistants {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .asst-card {
+    background: var(--card);
+    border: 4px solid var(--ink);
+    border-radius: var(--wob);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 22px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+  }
+  .asst-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    border: 3px solid var(--ink);
+    display: grid;
+    place-items: center;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .asst-name {
+    font-family: "Permanent Marker", cursive;
+    font-size: 32px;
+    line-height: 1.05;
+  }
+  .asst-status {
+    background: var(--green-bg);
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 3px 14px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .s2-foot {
+    text-align: center;
+    font-size: 34px;
+    color: var(--muted);
+    margin: 26px 0 0;
+  }
+
+  /* ==================== ASSISTANT CARDS (SCENES 3, 4, 5) ==================== */
+  .asst-panel {
+    background: #fff;
+    border: 4px solid var(--ink);
+    border-radius: 18px 22px 18px 20px / 22px 18px 20px 18px;
+    box-shadow: 7px 7px 0 var(--ink);
+    padding: 18px 22px;
+    margin-bottom: 14px;
+  }
+  .asst-panel-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 3px dashed rgba(29,26,22,0.25);
+  }
+  .asst-mini-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 2.5px solid var(--ink);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .asst-panel-title {
+    font-family: "Permanent Marker", cursive;
+    font-size: 28px;
+    color: var(--ink);
+  }
+  .asst-mcp-tag {
+    margin-left: auto;
+    background: var(--green-bg);
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 2px 14px;
+    font-size: 21px;
+    font-weight: 700;
+  }
+
+  .chat-user {
+    align-self: flex-end;
+    background: var(--ink);
+    color: var(--card);
+    border-radius: 18px 18px 4px 18px;
+    padding: 10px 18px;
+    font-size: 30px;
+    line-height: 1.2;
+    max-width: 92%;
+    margin-left: auto;
+    margin-bottom: 10px;
+  }
+  .chat-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .chat-tool.done {
+    background: var(--green-bg);
+  }
+  .chat-reply {
+    background: var(--card);
+    border: 3px solid var(--ink);
+    border-radius: 18px 18px 18px 4px;
+    padding: 9px 16px;
+    font-size: 28px;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .sync-bridge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    height: 32px;
+    margin-bottom: 12px;
+    font-family: "Permanent Marker", cursive;
+    font-size: 23px;
+    color: var(--muted);
+  }
+  .sync-bridge.lit {
+    color: var(--green);
+  }
+
+  /* ==================== REAL MYFOOD PANTRY SHELL ==================== */
+  .pantry-frame {
+    position: relative;
+    width: 780px;
+    flex: 1;
+    min-height: 0;
+    background: var(--paper) radial-gradient(rgba(29,26,22,.11) 1.5px, transparent 1.8px) 0 0 / 22px 22px;
+    border: 5px solid var(--ink);
+    border-radius: 28px;
+    box-shadow: 9px 9px 0 var(--ink);
+    overflow: hidden;
+  }
+  .pantry-scaler {
+    width: 420px;
+    height: 100%;
+    transform: scale(1.833);
+    transform-origin: top left;
+    padding: 12px 14px 0;
+    position: relative;
+  }
+  .pantry-scaler .top {
+    margin-bottom: 14px;
+  }
+  .pantry-scaler .cat {
+    margin: 10px 2px 8px;
+  }
+  .pantry-scaler .toast {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 8px;
+    z-index: 30;
+    max-width: none;
+    margin: 0;
+    font-size: 14.5px;
+    padding: 5px 12px;
+    min-height: 54px;
+  }
+  .pantry-scaler .toast .linkbtn {
+    min-height: 30px;
+    padding: 2px 4px;
+    font-size: 14.5px;
+  }
+  .pantry-scaler .item {
+    min-height: 104px;
+    padding: 9px 10px 8px;
+  }
+  .pantry-scaler .item .name {
+    line-height: 1.25;
+    padding-bottom: 1px;
+  }
+  .pantry-scaler .owner-badge {
+    width: 26px;
+    height: 26px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    font-size: 0.9rem;
+    line-height: 1;
+    vertical-align: middle;
+  }
+  .pantry-scaler .item.flash {
+    box-shadow: 0 0 0 4px var(--gold), 4px 4px 0 var(--ink);
+  }
+  .delta-badge {
+    position: absolute;
+    top: -10px;
+    left: 44px;
+    background: var(--ink);
+    color: var(--gold);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-family: "Permanent Marker", cursive;
+    font-size: 13px;
+    z-index: 12;
+    box-shadow: 2px 2px 0 rgba(29,26,22,0.3);
+  }
+  .delta-badge.good { background: var(--green); color: #fff; }
+  .delta-badge.bad { background: var(--red); color: #fff; }
+
+  /* Real MyFood tabbar anchored at bottom of phone frame */
+  .frame-tabbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 82px;
+    background: var(--card);
+    border-top: 4px solid var(--ink);
+    display: flex;
+    z-index: 20;
+  }
+  .frame-tabbar .tb {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    font-size: 22px;
+    color: var(--muted);
+  }
+  .frame-tabbar .tb .e {
+    font-size: 32px;
+    line-height: 1.05;
+    filter: grayscale(0.75);
+  }
+  .frame-tabbar .tb.on {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .frame-tabbar .tb.on .e {
+    filter: none;
+    transform: rotate(-6deg) scale(1.12);
+  }
+
+  /* ==================== SCENE 4: VOICE ==================== */
+  .voice-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 12px;
+  }
+  .mic-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 4px solid var(--ink);
+    background: var(--red);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex: none;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .mic-btn.done { background: var(--green); }
+  .wave-bars {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 58px;
+    flex: 1;
+  }
+  .wave-bar {
+    flex: 1;
+    background: var(--ink);
+    border-radius: 6px;
+    min-height: 10px;
+  }
+  .voice-quote {
+    font-size: 31px;
+    line-height: 1.22;
+    color: var(--ink);
+    margin: 0 0 12px;
+    font-weight: 700;
+  }
+
+  /* ==================== SCENE 5: PHOTO ==================== */
+  .photo-grid {
+    display: flex;
+    gap: 18px;
+    align-items: stretch;
+  }
+  .photo-snap {
+    position: relative;
+    width: 236px;
+    height: 236px;
+    flex: none;
+    background: #23201c;
+    border: 4px solid var(--ink);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .photo-flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .photo-scanline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(90deg, transparent, var(--gold), #fff, var(--gold), transparent);
+    box-shadow: 0 0 18px 4px rgba(242,182,50,0.85);
+    opacity: 0;
+    z-index: 9;
+  }
+  .photo-side {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .parsed-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 6px 0 8px;
+  }
+  .parsed-pill {
+    background: var(--note);
+    border: 2.5px solid var(--ink);
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 24px;
+    font-weight: 700;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  /* ==================== SCENE 6: OUTRO ==================== */
+  #scene-6 {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 26px;
+  }
+  .s6-egg {
+    width: 174px;
+    height: 174px;
+    border: 5px solid var(--ink);
+    border-radius: 32px;
+    box-shadow: 9px 9px 0 var(--ink);
+    overflow: hidden;
+    background: var(--gold);
+    transform: rotate(-4deg);
+  }
+  .s6-egg img { width: 100%; height: 100%; display: block; }
+  .s6-brand {
+    font-family: "Permanent Marker", cursive;
+    font-size: 118px;
+    line-height: 0.92;
+    color: var(--red);
+    transform: rotate(-2deg);
+    margin: 0;
+  }
+  .s6-punch {
+    font-family: "Permanent Marker", cursive;
+    font-size: 56px;
+    line-height: 1.08;
+    color: var(--ink);
+    margin: 0;
+  }
+  .s6-pill-rows {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .s6-pills {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+  }
+  .s6-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    padding: 8px 20px;
+    font-size: 28px;
+    font-weight: 700;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .s6-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    display: inline-block;
+  }
+  .s6-cta {
+    background: var(--gold);
+    border: 4px solid var(--ink);
+    border-radius: 10px 18px 10px 20px / 18px 10px 20px 10px;
+    box-shadow: 8px 8px 0 var(--ink);
+    padding: 18px 24px;
+    font-family: "Permanent Marker", cursive;
+    font-size: 31px;
+    color: var(--ink);
+    width: 100%;
+    white-space: nowrap;
+  }
+  .s6-foot {
+    font-size: 32px;
+    color: var(--muted);
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="paper-grain"></div>
+
+  <!-- ==================== SCENE 1: HOOK (0.0s – 4.0s) ==================== -->
+  <section id="scene-1" class="scene">
+    <div id="s1-pill" class="yc-pill"><span class="yc-sq">Y</span> PRE-SEED · $0 RAISED</div>
+    <h1 class="s1-headline">
+      <span id="s1-l1" style="display:block">Manual pantry tracking</span>
+      <span id="s1-l2" class="red-word">is broken.</span>
+    </h1>
+    <p id="s1-sub" class="s1-sub">Nobody is logging 3 eggs by hand.</p>
+
+    <div id="s1-note" class="s1-note">
+      <div class="s1-note-title">The old way (per egg):</div>
+      <div class="s1-check"><span class="s1-box" id="s1-b1"></span><span class="s1-txt">1. Open pantry spreadsheet<span class="s1-strike" id="s1-st1" style="width:0%"></span></span></div>
+      <div class="s1-check"><span class="s1-box" id="s1-b2"></span><span class="s1-txt">2. Search “Eggs (large)”<span class="s1-strike" id="s1-st2" style="width:0%"></span></span></div>
+      <div class="s1-check"><span class="s1-box" id="s1-b3"></span><span class="s1-txt">3. Subtract 3, recalc macros<span class="s1-strike" id="s1-st3" style="width:0%"></span></span></div>
+      <div class="s1-check"><span class="s1-box" id="s1-b4"></span><span class="s1-txt">4. Abandon app for 4 months<span class="s1-strike" id="s1-st4" style="width:0%"></span></span></div>
+      <div id="s1-stamp" class="s1-stamp">DEPRECATED</div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 2: REVEAL + MCP (4.0s – 8.0s) ==================== -->
+  <section id="scene-2" class="scene">
+    <div id="s2-hero" class="s2-brand-row">
+      <div class="egg-badge"><img src="/public/favicon.svg" alt="MyFood logo"></div>
+      <div class="s2-brand-name">MyFood</div>
+    </div>
+    <div id="s2-claim" class="s2-claim"><span class="hl">30 MCP tools.</span><br>For your fridge.</div>
+
+    <div id="s2-mcp" class="mcp-real-card">
+      <div class="mcp-real-head">
+        <h2>MCP</h2>
+        <span class="mcp-scope-pill">Remote Streamable HTTP</span>
+      </div>
+      <div class="mcp-url-note">
+        <div class="mcp-url-label">Connector URL — paste into any assistant:</div>
+        <div class="mcp-url-row">
+          <div class="mcp-url-code">https://myfood.app/mcp/mf_demo•••</div>
+          <div id="s2-copy" class="mcp-copy-btn">Copy</div>
+        </div>
+      </div>
+    </div>
+
+    <svg class="s2-pipes" viewBox="0 0 780 92">
+      <path id="s2-p1" d="M 390 0 L 390 42 L 122 42 L 122 86" fill="none" stroke="#1d1a16" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round"/>
+      <path id="s2-p2" d="M 390 0 L 390 86" fill="none" stroke="#1d1a16" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round"/>
+      <path id="s2-p3" d="M 390 0 L 390 42 L 658 42 L 658 86" fill="none" stroke="#1d1a16" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round"/>
+      <polygon id="s2-arr1" points="112,78 132,78 122,92" fill="#1d1a16"/>
+      <polygon id="s2-arr2" points="380,78 400,78 390,92" fill="#1d1a16"/>
+      <polygon id="s2-arr3" points="648,78 668,78 658,92" fill="#1d1a16"/>
+    </svg>
+
+    <div class="s2-assistants">
+      <div id="s2-a1" class="asst-card" style="transform:rotate(-1deg)">
+        <div class="asst-icon" style="background:#D97757">
+          <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
+            <path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8L6.8 25.2" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="asst-name">Claude</div>
+        <div class="asst-status">✓ Connected</div>
+      </div>
+      <div id="s2-a2" class="asst-card" style="transform:rotate(0.6deg)">
+        <div class="asst-icon" style="background:#10A37F">
+          <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="10" r="6" stroke="#fff" stroke-width="2.8"/>
+            <circle cx="11" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+            <circle cx="21" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+          </svg>
+        </div>
+        <div class="asst-name">ChatGPT</div>
+        <div class="asst-status">✓ Connected</div>
+      </div>
+      <div id="s2-a3" class="asst-card" style="transform:rotate(-0.8deg)">
+        <div class="asst-icon" style="background:#4285F4">
+          <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
+            <path d="M16 3C16.8 11.5 20.5 15.2 29 16C20.5 16.8 16.8 20.5 16 29C15.2 20.5 11.5 16.8 3 16C11.5 15.2 15.2 11.5 16 3Z" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="asst-name">Gemini</div>
+        <div class="asst-status">✓ Connected</div>
+      </div>
+    </div>
+    <p id="s2-foot" class="s2-foot">One URL. Update your pantry by text, voice, or photo.</p>
+  </section>
+
+  <!-- ==================== SCENE 3: TEXT ASSISTANT (8.0s – 14.0s) ==================== -->
+  <section id="scene-3" class="scene">
+    <div id="s3-head" class="step-head">
+      <div class="step-num">01</div>
+      <h1 class="step-title">Just text it.</h1>
+    </div>
+
+    <div id="s3-chat" class="asst-panel">
+      <div class="asst-panel-bar">
+        <div class="asst-mini-icon" style="background:#D97757">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+            <path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="asst-panel-title">Claude</span>
+        <span class="asst-mcp-tag">⚡ MyFood MCP</span>
+      </div>
+      <div id="s3-user" class="chat-user"></div>
+      <div id="s3-tool" class="chat-tool"></div>
+      <div id="s3-reply" class="chat-reply">Logged. 4 eggs &amp; 400 ml oat milk left.</div>
+    </div>
+
+    <div id="s3-bridge" class="sync-bridge">↓ live pantry sync ↓</div>
+
+    <div class="pantry-frame">
+      <div class="pantry-scaler">
+        <div id="s3-toast" class="toast" style="display:none">
+          <span>Logged: 3 Eggs, 200ml Oat milk</span>
+          <button class="linkbtn">Undo</button>
+        </div>
+        <div class="top">
+          <span class="brand">MyFood</span>
+          <button class="btn icon right">+</button>
+          <button class="avatar">🦊</button>
+        </div>
+        <div class="cat">dairy &amp; drinks</div>
+        <div class="items">
+          <div id="s3-item-eggs" class="item">
+            <span id="s3-delta-eggs" class="delta-badge bad" style="display:none">-3 pc</span>
+            <div class="emoji">🥚</div>
+            <span class="name">Eggs</span>
+            <div id="s3-qty-eggs" class="qty">7 <small>pc</small></div>
+            <div class="small muted">78 kcal · 6.3g P</div>
+            <button class="take">3</button>
+          </div>
+          <div id="s3-item-milk" class="item">
+            <span id="s3-delta-milk" class="delta-badge bad" style="display:none">-200 ml</span>
+            <div class="emoji">🥛<span class="owner-badge">🦊</span></div>
+            <span class="name">Oat milk</span>
+            <div id="s3-qty-milk" class="qty">600 <small>ml</small></div>
+            <div class="small muted">46 kcal / 100ml</div>
+            <button class="take">200</button>
+          </div>
+          <div class="item">
+            <div class="emoji">🧀</div>
+            <span class="name">Gouda slices</span>
+            <div class="qty">9 <small>slice</small></div>
+            <div class="small muted">72 kcal · 5g P</div>
+            <button class="take">1.5</button>
+          </div>
+          <div class="item low">
+            <div class="emoji">🥓</div>
+            <span class="name">Bacon</span>
+            <div class="qty">2 <small>slice</small></div>
+            <div class="small exp-soon">⏰ 1d left</div>
+            <button class="take">2</button>
+          </div>
+        </div>
+      </div>
+      <div class="frame-tabbar">
+        <div class="tb on"><span class="e">🥫</span>Pantry</div>
+        <div class="tb"><span class="e">💸</span>Spend</div>
+        <div class="tb"><span class="e">📜</span>History</div>
+        <div class="tb"><span class="e">🙂</span>Me</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 4: VOICE COMMANDS (14.0s – 20.0s) ==================== -->
+  <section id="scene-4" class="scene">
+    <div id="s4-head" class="step-head">
+      <div class="step-num">02</div>
+      <h1 class="step-title">Or just talk.</h1>
+    </div>
+
+    <div id="s4-voice" class="asst-panel">
+      <div class="asst-panel-bar">
+        <div class="asst-mini-icon" style="background:#10A37F">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="10" r="6" stroke="#fff" stroke-width="2.8"/>
+            <circle cx="11" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+            <circle cx="21" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+          </svg>
+        </div>
+        <span class="asst-panel-title">ChatGPT Voice · Siri</span>
+        <span class="asst-mcp-tag">🎙️ Hands-free</span>
+      </div>
+      <div class="voice-row">
+        <div id="s4-mic" class="mic-btn">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+            <rect x="9" y="2" width="6" height="12" rx="3" fill="#fff"/>
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div id="s4-wave" class="wave-bars"></div>
+      </div>
+      <p id="s4-quote" class="voice-quote"></p>
+      <div id="s4-tool" class="chat-tool" style="margin-bottom:0"></div>
+    </div>
+
+    <div id="s4-bridge" class="sync-bridge">↓ recipe &amp; stock sync ↓</div>
+
+    <div class="pantry-frame">
+      <div class="pantry-scaler">
+        <div id="s4-toast" class="toast" style="display:none">
+          <span>Cooked 🍲 Bolognese (4 port · macros summed)</span>
+          <button class="linkbtn">Undo</button>
+        </div>
+        <div class="top">
+          <span class="brand">MyFood</span>
+          <button class="btn icon right">+</button>
+          <button class="avatar">🦊</button>
+        </div>
+        <div class="cat">meals &amp; pantry</div>
+        <div class="items">
+          <div id="s4-item-bolo" class="item out">
+            <span id="s4-delta-bolo" class="delta-badge good" style="display:none">+4 port</span>
+            <div class="emoji">🍲</div>
+            <span class="name">Bolognese</span>
+            <div id="s4-qty-bolo" class="qty">0 <small>g</small></div>
+            <div id="s4-sub-bolo" class="small muted">Out of stock</div>
+            <button class="take">300</button>
+          </div>
+          <div id="s4-item-beef" class="item">
+            <span id="s4-delta-beef" class="delta-badge bad" style="display:none">-500 g</span>
+            <div class="emoji">🥩</div>
+            <span class="name">Minced beef</span>
+            <div id="s4-qty-beef" class="qty">500 <small>g</small></div>
+            <div class="small muted">210 kcal · 20g P / 100g</div>
+            <button class="take">250</button>
+          </div>
+          <div id="s4-item-pasta" class="item">
+            <span id="s4-delta-pasta" class="delta-badge bad" style="display:none">-400 g</span>
+            <div class="emoji">🍝</div>
+            <span class="name">Fusilli</span>
+            <div id="s4-qty-pasta" class="qty">750 <small>g</small></div>
+            <div class="small muted">350 kcal · 12g P / 100g</div>
+            <button class="take">150</button>
+          </div>
+          <div class="item">
+            <div class="emoji">🫒</div>
+            <span class="name">Olive oil</span>
+            <div class="qty"><span class="level"><i class="on"></i><i class="on"></i><i></i><i></i></span></div>
+            <div class="small muted">Half bottle</div>
+          </div>
+        </div>
+      </div>
+      <div class="frame-tabbar">
+        <div class="tb on"><span class="e">🥫</span>Pantry</div>
+        <div class="tb"><span class="e">💸</span>Spend</div>
+        <div class="tb"><span class="e">📜</span>History</div>
+        <div class="tb"><span class="e">🙂</span>Me</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 5: PHOTO RESTOCK (20.0s – 26.0s) ==================== -->
+  <section id="scene-5" class="scene">
+    <div id="s5-head" class="step-head">
+      <div class="step-num">03</div>
+      <h1 class="step-title">Or snap a photo.</h1>
+    </div>
+
+    <div id="s5-card" class="asst-panel">
+      <div class="asst-panel-bar">
+        <div class="asst-mini-icon" style="background:#4285F4">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+            <path d="M16 3C16.8 11.5 20.5 15.2 29 16C20.5 16.8 16.8 20.5 16 29C15.2 20.5 11.5 16.8 3 16C11.5 15.2 15.2 11.5 16 3Z" fill="#fff"/>
+          </svg>
+        </div>
+        <span class="asst-panel-title">Gemini · Photo</span>
+        <span class="asst-mcp-tag">📷 Receipt / Fridge</span>
+      </div>
+      <div class="photo-grid">
+        <div class="photo-snap">
+          <svg width="236" height="236" viewBox="0 0 246 246">
+            <rect width="246" height="246" fill="#2b2620"/>
+            <rect x="0" y="180" width="246" height="66" fill="#3b342c"/>
+            <g transform="rotate(-2.5 123 123)">
+              <path d="M48 24 L198 24 L198 218 L188 210 L178 218 L168 210 L158 218 L148 210 L138 218 L128 210 L118 218 L108 210 L98 218 L88 210 L78 218 L68 210 L58 218 L48 210 Z" fill="#fbf5e4" stroke="#1d1a16" stroke-width="4"/>
+              <text x="123" y="54" text-anchor="middle" font-family="Permanent Marker, cursive" font-size="14" fill="#1d1a16">MARKET RECEIPT</text>
+              <line x1="62" y1="64" x2="184" y2="64" stroke="#1d1a16" stroke-width="2" stroke-dasharray="4 3"/>
+              <text x="64" y="92" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#1d1a16">EGGS 10 PK</text>
+              <text x="182" y="92" text-anchor="end" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#5d5446">x10</text>
+              <text x="64" y="122" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#1d1a16">SPINACH</text>
+              <text x="182" y="122" text-anchor="end" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#5d5446">150g</text>
+              <text x="64" y="152" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#1d1a16">BUTTER</text>
+              <text x="182" y="152" text-anchor="end" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#5d5446">250g</text>
+              <line x1="62" y1="168" x2="184" y2="168" stroke="#1d1a16" stroke-width="2" stroke-dasharray="4 3"/>
+              <text x="64" y="190" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#2e7d3a">TOTAL PAID</text>
+              <text x="182" y="190" text-anchor="end" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#2e7d3a">OK</text>
+            </g>
+            <path d="M16 38 V16 H38 M208 16 H230 V38 M16 208 V230 H38 M208 230 H230 V208" fill="none" stroke="#f2b632" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <div id="s5-scan" class="photo-scanline"></div>
+          <div id="s5-flash" class="photo-flash"></div>
+        </div>
+
+        <div class="photo-side">
+          <div class="chat-user" style="font-size:26px;padding:10px 16px;margin:0 0 6px;max-width:100%;align-self:stretch">“Restock from this receipt”</div>
+          <div class="parsed-pills">
+            <span id="s5-p1" class="parsed-pill">🥚 +10</span>
+            <span id="s5-p2" class="parsed-pill">🥬 +150g</span>
+            <span id="s5-p3" class="parsed-pill">🧈 +250g</span>
+          </div>
+          <div id="s5-tool" class="chat-tool" style="margin-bottom:0;font-size:19px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s5-bridge" class="sync-bridge">↓ restock &amp; expiry dates ↓</div>
+
+    <div class="pantry-frame">
+      <div class="pantry-scaler">
+        <div id="s5-toast" class="toast" style="display:none">
+          <span>Restocked 3 items · Running low cleared</span>
+          <button class="linkbtn">Undo</button>
+        </div>
+        <div class="top">
+          <span class="brand">MyFood</span>
+          <button class="btn icon right">+</button>
+          <button class="avatar">🦊</button>
+        </div>
+        <div class="cat">fresh &amp; dairy</div>
+        <div class="items">
+          <div id="s5-item-eggs" class="item low">
+            <span id="s5-delta-eggs" class="delta-badge good" style="display:none">+10 pc</span>
+            <div class="emoji">🥚</div>
+            <span class="name">Eggs</span>
+            <div id="s5-qty-eggs" class="qty">2 <small>pc</small></div>
+            <div id="s5-sub-eggs" class="small exp-soon">Running low</div>
+            <button class="take">3</button>
+          </div>
+          <div id="s5-item-spinach" class="item low">
+            <span id="s5-delta-spinach" class="delta-badge good" style="display:none">+150 g</span>
+            <div class="emoji">🥬</div>
+            <span class="name">Baby spinach</span>
+            <div id="s5-qty-spinach" class="qty">25 <small>g</small></div>
+            <div id="s5-sub-spinach" class="small exp-soon">Running low</div>
+            <button class="take">50</button>
+          </div>
+          <div id="s5-item-butter" class="item out">
+            <span id="s5-delta-butter" class="delta-badge good" style="display:none">+250 g</span>
+            <div class="emoji">🧈</div>
+            <span class="name">Butter <span id="s5-new-tag" class="tag" style="display:none">new</span></span>
+            <div id="s5-qty-butter" class="qty">0 <small>g</small></div>
+            <div id="s5-sub-butter" class="small muted">Out of stock</div>
+            <button class="take">10</button>
+          </div>
+          <div class="item">
+            <div class="emoji">🍞</div>
+            <span class="name">Toast bread</span>
+            <div class="qty">10 <small>slice</small></div>
+            <div class="small muted">⏰ 4d left</div>
+            <button class="take">2</button>
+          </div>
+        </div>
+      </div>
+      <div class="frame-tabbar">
+        <div class="tb on"><span class="e">🥫</span>Pantry</div>
+        <div class="tb"><span class="e">💸</span>Spend</div>
+        <div class="tb"><span class="e">📜</span>History</div>
+        <div class="tb"><span class="e">🙂</span>Me</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 6: OUTRO (26.0s – 30.0s) ==================== -->
+  <section id="scene-6" class="scene">
+    <div id="s6-egg" class="s6-egg"><img src="/public/favicon.svg" alt="MyFood"></div>
+    <div id="s6-brand" class="s6-brand">MyFood</div>
+    <h1 id="s6-punch" class="s6-punch">Your pantry<br>now has an API.</h1>
+    <div id="s6-pills" class="s6-pill-rows">
+      <div class="s6-pills">
+        <span class="s6-pill"><span class="s6-dot" style="background:#D97757"></span>Claude</span>
+        <span class="s6-pill"><span class="s6-dot" style="background:#10A37F"></span>ChatGPT</span>
+        <span class="s6-pill"><span class="s6-dot" style="background:#4285F4"></span>Gemini</span>
+      </div>
+      <div class="s6-pills">
+        <span class="s6-pill">💬 Text</span>
+        <span class="s6-pill">🎙️ Voice</span>
+        <span class="s6-pill">📷 Photos</span>
+      </div>
+    </div>
+    <div id="s6-cta" class="s6-cta">Self-hosted · Open Source · 30 MCP Tools</div>
+    <p id="s6-foot" class="s6-foot">0 VCs harmed. Still just your fridge.</p>
+  </section>
+
+  <div id="safe-overlay">
+    <div class="band-top">TOP PLATFORM UI (y &lt; 250)</div>
+    <div class="band-right">RIGHT UI (x &gt; 940, y &gt; 960)</div>
+    <div class="band-bottom">BOTTOM CAPTION / AUDIO UI (y &gt; 1536)</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const waveEl = document.getElementById('s4-wave');
+  const waveBars = [];
+  for (let i = 0; i < 18; i++) {
+    const b = document.createElement('div');
+    b.className = 'wave-bar';
+    waveEl.appendChild(b);
+    waveBars.push(b);
+  }
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const easeOutCubic = x => 1 - Math.pow(1 - clamp01(x), 3);
+  const easeOutBack = x => {
+    const t = clamp01(x);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+  const prog = (t, start, dur) => clamp01((t - start) / dur);
+
+  // Instant full-opacity punch for hard-cut lead elements (never fades from blank!)
+  function punchIn(el, t, start = 0, dur = 0.16, yDist = 14, baseRot = 0) {
+    const p = prog(t, start, dur);
+    const e = easeOutCubic(p);
+    el.style.opacity = '1';
+    const y = (1 - e) * yDist;
+    const s = 0.965 + 0.035 * e;
+    el.style.transform = `translateY(${y.toFixed(1)}px) scale(${s.toFixed(3)}) rotate(${baseRot}deg)`;
+  }
+
+  function popIn(el, t, start, dur = 0.22, yDist = 24, baseRot = 0) {
+    const p = prog(t, start, dur);
+    const e = easeOutBack(p);
+    el.style.opacity = String(clamp01(p * 3.0));
+    const y = (1 - e) * yDist;
+    const s = 0.92 + 0.08 * e;
+    el.style.transform = `translateY(${y.toFixed(1)}px) scale(${s.toFixed(3)}) rotate(${baseRot}deg)`;
+  }
+
+  function slideUp(el, t, start, dur = 0.24, yDist = 28, baseRot = 0) {
+    const p = prog(t, start, dur);
+    const e = easeOutCubic(p);
+    el.style.opacity = String(clamp01(p * 2.8));
+    const y = (1 - e) * yDist;
+    el.style.transform = `translateY(${y.toFixed(1)}px) rotate(${baseRot}deg)`;
+  }
+
+  function setActiveScene(idx) {
+    for (let i = 1; i <= 6; i++) {
+      document.getElementById(`scene-${i}`).style.display = (i === idx) ? 'flex' : 'none';
+    }
+  }
+
+  // ==================== SCENE 1 (0.0 – 4.0s) ====================
+  function renderScene1(t) {
+    setActiveScene(1);
+    punchIn(document.getElementById('s1-pill'), t, 0.0, 0.16, -12, -1.5);
+    punchIn(document.getElementById('s1-l1'), t, 0.0, 0.16, 16, 0);
+    popIn(document.getElementById('s1-l2'), t, 0.50, 0.22, 26, -1);
+    slideUp(document.getElementById('s1-sub'), t, 1.00, 0.24, 20, 0);
+    popIn(document.getElementById('s1-note'), t, 1.50, 0.24, 34, -1.2);
+
+    const strikeTimes = [1.85, 2.05, 2.25, 2.45];
+    strikeTimes.forEach((st, idx) => {
+      const p = easeOutCubic(prog(t, st, 0.16));
+      document.getElementById(`s1-st${idx + 1}`).style.width = `${(p * 104).toFixed(1)}%`;
+      document.getElementById(`s1-b${idx + 1}`).textContent = p > 0.25 ? '✕' : '';
+    });
+
+    const stampEl = document.getElementById('s1-stamp');
+    const sp = prog(t, 2.55, 0.18);
+    if (sp <= 0) {
+      stampEl.style.opacity = '0';
+    } else {
+      const se = easeOutBack(sp);
+      const scale = 1.8 - 0.8 * se;
+      stampEl.style.opacity = String(clamp01(sp * 3.5));
+      stampEl.style.transform = `scale(${scale.toFixed(3)}) rotate(-7deg)`;
+    }
+  }
+
+  // ==================== SCENE 2 (4.0 – 8.0s) ====================
+  function renderScene2(t) {
+    setActiveScene(2);
+    const lt = t - 4.0;
+    punchIn(document.getElementById('s2-hero'), lt, 0.0, 0.16, 14, 0);
+    punchIn(document.getElementById('s2-claim'), lt, 0.0, 0.20, 18, 0);
+    slideUp(document.getElementById('s2-mcp'), lt, 0.30, 0.24, 24, 0);
+
+    const copyEl = document.getElementById('s2-copy');
+    const copied = lt >= 0.85;
+    copyEl.textContent = copied ? '✓ Copied' : 'Copy';
+    copyEl.className = copied ? 'mcp-copy-btn copied' : 'mcp-copy-btn';
+
+    const pipeP = easeOutCubic(prog(lt, 0.85, 0.38));
+    ['s2-p1', 's2-p2', 's2-p3'].forEach(id => {
+      const el = document.getElementById(id);
+      el.style.opacity = String(pipeP);
+      el.style.strokeDashoffset = String((1 - pipeP) * 90);
+    });
+    const arrOp = String(prog(lt, 1.12, 0.14));
+    ['s2-arr1', 's2-arr2', 's2-arr3'].forEach(id => {
+      document.getElementById(id).style.opacity = arrOp;
+    });
+
+    popIn(document.getElementById('s2-a1'), lt, 1.00, 0.22, 26, -1.2);
+    popIn(document.getElementById('s2-a2'), lt, 1.25, 0.22, 26, 0.8);
+    popIn(document.getElementById('s2-a3'), lt, 1.50, 0.22, 26, -0.8);
+    slideUp(document.getElementById('s2-foot'), lt, 1.70, 0.24, 16, 0);
+  }
+
+  // ==================== SCENE 3 (8.0 – 14.0s) ====================
+  function renderScene3(t) {
+    setActiveScene(3);
+    const lt = t - 8.0;
+    punchIn(document.getElementById('s3-head'), lt, 0.0, 0.16, 14, 0);
+    punchIn(document.getElementById('s3-chat'), lt, 0.0, 0.20, 18, 0);
+
+    const msg = '“Had 3 eggs and 200ml oat milk”';
+    const tp = prog(lt, 0.20, 0.95);
+    const chars = Math.max(1, Math.round(tp * msg.length));
+    const userEl = document.getElementById('s3-user');
+    userEl.style.opacity = lt >= 0.15 ? '1' : '0';
+    userEl.textContent = msg.slice(0, chars) + (tp < 1 && lt >= 0.20 ? '▌' : '');
+
+    const toolEl = document.getElementById('s3-tool');
+    if (lt < 1.30) {
+      toolEl.style.opacity = '0';
+      toolEl.textContent = '🍳 log_event(eat: Eggs -3, Oat milk -200ml)…';
+      toolEl.className = 'chat-tool';
+    } else if (lt < 2.00) {
+      popIn(toolEl, lt, 1.30, 0.18, 12, 0);
+      toolEl.textContent = '🍳 log_event(eat: Eggs -3, Oat milk -200ml)…';
+      toolEl.className = 'chat-tool';
+    } else {
+      toolEl.style.opacity = '1';
+      toolEl.style.transform = 'none';
+      toolEl.textContent = '✓ log_event(eat: Eggs -3, Oat milk -200ml)';
+      toolEl.className = 'chat-tool done';
+    }
+
+    const replyEl = document.getElementById('s3-reply');
+    if (lt < 2.20) {
+      replyEl.style.opacity = '0';
+    } else {
+      slideUp(replyEl, lt, 2.20, 0.22, 14, 0);
+    }
+
+    const updated = lt >= 2.00;
+    const bridge = document.getElementById('s3-bridge');
+    bridge.className = updated ? 'sync-bridge lit' : 'sync-bridge';
+    bridge.textContent = updated ? '✓ pantry updated live' : '↓ live pantry sync ↓';
+
+    const flashActive = lt >= 2.00 && lt < 2.75;
+    document.getElementById('s3-item-eggs').className = flashActive ? 'item flash' : 'item';
+    document.getElementById('s3-item-milk').className = flashActive ? 'item flash' : 'item';
+
+    document.getElementById('s3-qty-eggs').innerHTML = updated ? '4 <small>pc</small>' : '7 <small>pc</small>';
+    document.getElementById('s3-qty-milk').innerHTML = updated ? '400 <small>ml</small>' : '600 <small>ml</small>';
+
+    const dEggs = document.getElementById('s3-delta-eggs');
+    const dMilk = document.getElementById('s3-delta-milk');
+    if (updated) {
+      dEggs.style.display = 'inline-block';
+      dMilk.style.display = 'inline-block';
+      popIn(dEggs, lt, 2.00, 0.22, 14, -4);
+      popIn(dMilk, lt, 2.05, 0.22, 14, 3);
+    } else {
+      dEggs.style.display = 'none';
+      dMilk.style.display = 'none';
+    }
+
+    const toast = document.getElementById('s3-toast');
+    if (lt >= 2.15) {
+      toast.style.display = 'flex';
+      popIn(toast, lt, 2.15, 0.22, -16, 0);
+    } else {
+      toast.style.display = 'none';
+    }
+  }
+
+  // ==================== SCENE 4 (14.0 – 20.0s) ====================
+  function renderScene4(t) {
+    setActiveScene(4);
+    const lt = t - 14.0;
+    punchIn(document.getElementById('s4-head'), lt, 0.0, 0.16, 14, 0);
+    punchIn(document.getElementById('s4-voice'), lt, 0.0, 0.20, 18, 0);
+
+    const speaking = lt >= 0.15 && lt < 2.35;
+    const done = lt >= 3.00;
+
+    const micEl = document.getElementById('s4-mic');
+    micEl.className = done ? 'mic-btn done' : 'mic-btn';
+    const micPulse = speaking ? (1 + 0.06 * Math.sin(lt * Math.PI * 4)) : 1;
+    micEl.style.transform = `scale(${micPulse.toFixed(3)})`;
+
+    waveBars.forEach((bar, i) => {
+      if (speaking) {
+        const envelope = Math.sin((i / 17) * Math.PI);
+        const h = 14 + 42 * envelope * (0.45 + 0.55 * Math.abs(Math.sin(lt * 11.5 + i * 0.72)));
+        bar.style.height = `${h.toFixed(1)}px`;
+        bar.style.background = (i % 3 === 0) ? 'var(--red)' : 'var(--ink)';
+      } else if (done) {
+        const h = 12 + 10 * Math.sin((i / 17) * Math.PI);
+        bar.style.height = `${h.toFixed(1)}px`;
+        bar.style.background = 'var(--green)';
+      } else {
+        bar.style.height = '12px';
+        bar.style.background = 'var(--muted)';
+      }
+    });
+
+    const quote = '“Cooked 4 portions of Bolognese — used 500g beef and 400g fusilli.”';
+    const qp = prog(lt, 0.20, 1.95);
+    const qChars = Math.max(1, Math.round(qp * quote.length));
+    document.getElementById('s4-quote').textContent = quote.slice(0, qChars);
+
+    const toolEl = document.getElementById('s4-tool');
+    if (lt < 2.30) {
+      toolEl.style.opacity = '0';
+      toolEl.textContent = '🍳 cook_meal("Bolognese", 4 port, -500g beef)…';
+      toolEl.className = 'chat-tool';
+    } else if (lt < 3.00) {
+      popIn(toolEl, lt, 2.30, 0.18, 12, 0);
+      toolEl.textContent = '🍳 cook_meal("Bolognese", 4 port, -500g beef)…';
+      toolEl.className = 'chat-tool';
+    } else {
+      toolEl.style.opacity = '1';
+      toolEl.style.transform = 'none';
+      toolEl.textContent = '✓ cook_meal("Bolognese", 4 port · 1200g)';
+      toolEl.className = 'chat-tool done';
+    }
+
+    const bridge = document.getElementById('s4-bridge');
+    bridge.className = done ? 'sync-bridge lit' : 'sync-bridge';
+    bridge.textContent = done ? '✓ batch cooked & ingredients deducted' : '↓ recipe & stock sync ↓';
+
+    const flashActive = lt >= 3.00 && lt < 3.75;
+    document.getElementById('s4-item-bolo').className = done ? (flashActive ? 'item flash' : 'item') : 'item out';
+    document.getElementById('s4-item-beef').className = done ? (flashActive ? 'item out flash' : 'item out') : 'item';
+    document.getElementById('s4-item-pasta').className = flashActive ? 'item flash' : 'item';
+
+    document.getElementById('s4-qty-bolo').innerHTML = done ? '4 <small>port · 1200 g</small>' : '0 <small>g</small>';
+    document.getElementById('s4-sub-bolo').textContent = done ? '⏰ 4d left · 140 kcal / 100g' : 'Out of stock';
+    document.getElementById('s4-qty-beef').innerHTML = done ? '0 <small>g</small>' : '500 <small>g</small>';
+    document.getElementById('s4-qty-pasta').innerHTML = done ? '350 <small>g</small>' : '750 <small>g</small>';
+
+    const dBolo = document.getElementById('s4-delta-bolo');
+    const dBeef = document.getElementById('s4-delta-beef');
+    const dPasta = document.getElementById('s4-delta-pasta');
+    if (done) {
+      dBolo.style.display = 'inline-block';
+      dBeef.style.display = 'inline-block';
+      dPasta.style.display = 'inline-block';
+      popIn(dBolo, lt, 3.00, 0.22, 14, -4);
+      popIn(dBeef, lt, 3.06, 0.22, 14, 3);
+      popIn(dPasta, lt, 3.12, 0.22, 14, -3);
+    } else {
+      dBolo.style.display = 'none';
+      dBeef.style.display = 'none';
+      dPasta.style.display = 'none';
+    }
+
+    const toast = document.getElementById('s4-toast');
+    if (lt >= 3.15) {
+      toast.style.display = 'flex';
+      popIn(toast, lt, 3.15, 0.22, -16, 0);
+    } else {
+      toast.style.display = 'none';
+    }
+  }
+
+  // ==================== SCENE 5 (20.0 – 26.0s) ====================
+  function renderScene5(t) {
+    setActiveScene(5);
+    const lt = t - 20.0;
+    punchIn(document.getElementById('s5-head'), lt, 0.0, 0.16, 14, 0);
+    punchIn(document.getElementById('s5-card'), lt, 0.0, 0.20, 18, 0);
+
+    const flashEl = document.getElementById('s5-flash');
+    if (lt >= 0.50 && lt < 0.78) {
+      flashEl.style.opacity = String((1 - (lt - 0.50) / 0.28) * 0.9);
+    } else {
+      flashEl.style.opacity = '0';
+    }
+
+    const scanEl = document.getElementById('s5-scan');
+    if (lt >= 0.75 && lt <= 1.85) {
+      const sp = (lt - 0.75) / 1.10;
+      scanEl.style.opacity = '1';
+      scanEl.style.top = `${(12 + sp * 208).toFixed(1)}px`;
+    } else {
+      scanEl.style.opacity = '0';
+    }
+
+    popIn(document.getElementById('s5-p1'), lt, 0.95, 0.20, 14, -2);
+    popIn(document.getElementById('s5-p2'), lt, 1.25, 0.20, 14, 2);
+    popIn(document.getElementById('s5-p3'), lt, 1.55, 0.20, 14, -1.5);
+
+    const restocked = lt >= 2.00;
+    const toolEl = document.getElementById('s5-tool');
+    if (lt < 1.35) {
+      toolEl.style.opacity = '0';
+      toolEl.textContent = '🍳 log_event(buy: 3 items)…';
+      toolEl.className = 'chat-tool';
+    } else if (!restocked) {
+      popIn(toolEl, lt, 1.35, 0.18, 12, 0);
+      toolEl.textContent = '🍳 log_event(buy: 3 items)…';
+      toolEl.className = 'chat-tool';
+    } else {
+      toolEl.style.opacity = '1';
+      toolEl.style.transform = 'none';
+      toolEl.textContent = '✓ log_event(buy: 3 items)';
+      toolEl.className = 'chat-tool done';
+    }
+
+    const bridge = document.getElementById('s5-bridge');
+    bridge.className = restocked ? 'sync-bridge lit' : 'sync-bridge';
+    bridge.textContent = restocked ? '✓ 3 items restocked & alerts cleared' : '↓ restock & expiry dates ↓';
+
+    const flashActive = lt >= 2.00 && lt < 2.75;
+    document.getElementById('s5-item-eggs').className = restocked ? (flashActive ? 'item flash' : 'item') : 'item low';
+    document.getElementById('s5-item-spinach').className = restocked ? (flashActive ? 'item flash' : 'item') : 'item low';
+    document.getElementById('s5-item-butter').className = restocked ? (flashActive ? 'item flash' : 'item') : 'item out';
+
+    document.getElementById('s5-qty-eggs').innerHTML = restocked ? '12 <small>pc</small>' : '2 <small>pc</small>';
+    document.getElementById('s5-sub-eggs').className = restocked ? 'small muted' : 'small exp-soon';
+    document.getElementById('s5-sub-eggs').textContent = restocked ? '⏰ 21d left' : 'Running low';
+
+    document.getElementById('s5-qty-spinach').innerHTML = restocked ? '175 <small>g</small>' : '25 <small>g</small>';
+    document.getElementById('s5-sub-spinach').className = restocked ? 'small muted' : 'small exp-soon';
+    document.getElementById('s5-sub-spinach').textContent = restocked ? '⏰ 5d left' : 'Running low';
+
+    document.getElementById('s5-qty-butter').innerHTML = restocked ? '250 <small>g</small>' : '0 <small>g</small>';
+    document.getElementById('s5-sub-butter').textContent = restocked ? '⏰ 30d left' : 'Out of stock';
+    document.getElementById('s5-new-tag').style.display = restocked ? 'inline-block' : 'none';
+
+    const dEggs = document.getElementById('s5-delta-eggs');
+    const dSpin = document.getElementById('s5-delta-spinach');
+    const dButt = document.getElementById('s5-delta-butter');
+    if (restocked) {
+      dEggs.style.display = 'inline-block';
+      dSpin.style.display = 'inline-block';
+      dButt.style.display = 'inline-block';
+      popIn(dEggs, lt, 2.00, 0.22, 14, -4);
+      popIn(dSpin, lt, 2.06, 0.22, 14, 3);
+      popIn(dButt, lt, 2.12, 0.22, 14, -3);
+    } else {
+      dEggs.style.display = 'none';
+      dSpin.style.display = 'none';
+      dButt.style.display = 'none';
+    }
+
+    const toast = document.getElementById('s5-toast');
+    if (lt >= 2.15) {
+      toast.style.display = 'flex';
+      popIn(toast, lt, 2.15, 0.22, -16, 0);
+    } else {
+      toast.style.display = 'none';
+    }
+  }
+
+  // ==================== SCENE 6 (26.0 – 30.0s) ====================
+  function renderScene6(t) {
+    setActiveScene(6);
+    const lt = t - 26.0;
+    punchIn(document.getElementById('s6-egg'), lt, 0.0, 0.18, 16, -4);
+    punchIn(document.getElementById('s6-brand'), lt, 0.0, 0.20, 18, -2);
+    slideUp(document.getElementById('s6-punch'), lt, 0.20, 0.24, 22, 0);
+    slideUp(document.getElementById('s6-pills'), lt, 0.40, 0.24, 20, 0);
+    popIn(document.getElementById('s6-cta'), lt, 0.58, 0.24, 20, -0.5);
+    slideUp(document.getElementById('s6-foot'), lt, 0.78, 0.24, 14, 0);
+  }
+
+  window.renderAt = function(t) {
+    if (t < 4.0) renderScene1(t);
+    else if (t < 8.0) renderScene2(t);
+    else if (t < 14.0) renderScene3(t);
+    else if (t < 20.0) renderScene4(t);
+    else if (t < 26.0) renderScene5(t);
+    else renderScene6(t);
+  };
+
+  window.setSafeOverlay = function(on) {
+    document.getElementById('safe-overlay').style.display = on ? 'block' : 'none';
+  };
+
+  const params = new URLSearchParams(location.search);
+  const initT = parseFloat(params.get('t') ?? '0');
+  if (params.get('safe') === '1') window.setSafeOverlay(true);
+  window.renderAt(isNaN(initT) ? 0 : initT);
+})();
+</script>
+</body>
+</html>

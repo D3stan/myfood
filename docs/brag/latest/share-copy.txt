@@ -1,0 +1,1 @@
+Manual pantry tracking is broken, so we gave our fridge 30 MCP tools. Connect one URL to Claude, ChatGPT, or Gemini and update your household pantry by text, voice, or a receipt photo — self-hosted, open source, and $0 raised.

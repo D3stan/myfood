@@ -1,0 +1,1674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MyFood Fast Launch Stage v2</title>
+<style>
+  @font-face {
+    font-family: "Patrick Hand";
+    src: url("/fonts/patrick-hand-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "Permanent Marker";
+    src: url("/fonts/permanent-marker-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+</style>
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/base.css">
+<link rel="stylesheet" href="/styles/components.css">
+<style>
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--paper) radial-gradient(rgba(29,26,22,.13) 2px, transparent 2.2px) 0 0 / 28px 28px;
+    color: var(--ink);
+    font-family: "Patrick Hand", cursive;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+  }
+
+  #paper-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(93,84,70,0.12) 100%),
+      linear-gradient(180deg, rgba(29,26,22,0.04) 0%, transparent 10%, transparent 90%, rgba(29,26,22,0.06) 100%);
+    z-index: 1;
+  }
+
+  /* Safe area: y 260..1520 (strictly inside 250..1536), x 130..926 (+10px shadow = 936 < 940!) */
+  .scene {
+    position: absolute;
+    top: 260px;
+    left: 130px;
+    width: 796px;
+    height: 1260px;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    z-index: 5;
+  }
+
+  #safe-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 999;
+    pointer-events: none;
+    display: none;
+  }
+  #safe-overlay .band-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 250px;
+    background: rgba(217, 65, 43, 0.28);
+    border-bottom: 3px dashed #d9412b;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 8px; font: 700 22px monospace; color: #7a1208;
+  }
+  #safe-overlay .band-bottom {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 384px;
+    background: rgba(217, 65, 43, 0.28);
+    border-top: 3px dashed #d9412b;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 8px; font: 700 22px monospace; color: #7a1208;
+  }
+  #safe-overlay .band-right {
+    position: absolute; top: 960px; right: 0; width: 140px; height: 576px;
+    background: rgba(43, 95, 168, 0.30);
+    border-left: 3px dashed #2b5fa8;
+    display: flex; align-items: center; justify-content: center;
+    writing-mode: vertical-rl; font: 700 20px monospace; color: #103263;
+  }
+
+  /* Shared step header (BIGGER!) */
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+  .step-num {
+    display: inline-grid;
+    place-items: center;
+    width: 78px;
+    height: 78px;
+    flex: none;
+    background: var(--gold);
+    border: 4px solid var(--ink);
+    border-radius: 10px 16px 12px 18px / 16px 10px 18px 12px;
+    box-shadow: 6px 6px 0 var(--ink);
+    font-family: "Permanent Marker", cursive;
+    font-size: 40px;
+    transform: rotate(-3deg);
+  }
+  .step-title {
+    font-family: "Permanent Marker", cursive;
+    font-size: 70px;
+    line-height: 1.0;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  /* ==================== SCENE 1: HOOK (NO PRE-SEED!) ==================== */
+  #scene-1 {
+    justify-content: center;
+    gap: 28px;
+  }
+  .s1-headline {
+    font-family: "Permanent Marker", cursive;
+    font-size: 92px;
+    line-height: 1.03;
+    margin: 0;
+    color: var(--ink);
+  }
+  .s1-headline .red-word {
+    color: var(--red);
+    display: inline-block;
+    position: relative;
+  }
+  .s1-headline .red-word::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 10px;
+    background: var(--gold);
+    border: 2.5px solid var(--ink);
+    transform: rotate(-1deg);
+    z-index: -1;
+  }
+  .s1-sub {
+    font-size: 46px;
+    line-height: 1.18;
+    color: var(--muted);
+    margin: 0;
+  }
+  .s1-note {
+    position: relative;
+    background: var(--note);
+    border: 5px solid var(--ink);
+    border-radius: var(--wob);
+    box-shadow: 9px 9px 0 rgba(29,26,22,0.40);
+    padding: 30px 36px 70px;
+    margin-top: 10px;
+    transform: rotate(-1.2deg);
+  }
+  .s1-note-title {
+    font-family: "Permanent Marker", cursive;
+    font-size: 40px;
+    margin: 0 0 16px;
+    color: var(--ink);
+  }
+  .s1-check {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 40px;
+    line-height: 1.35;
+    padding: 10px 0;
+    border-bottom: 3px dashed rgba(29,26,22,0.22);
+  }
+  .s1-check:last-of-type { border-bottom: 0; }
+  .s1-box {
+    width: 36px;
+    height: 36px;
+    border: 3.5px solid var(--ink);
+    background: var(--card);
+    flex: none;
+    display: grid;
+    place-items: center;
+    font-family: "Permanent Marker", cursive;
+    font-size: 26px;
+    color: var(--red);
+  }
+  .s1-txt {
+    position: relative;
+    display: inline-block;
+  }
+  .s1-strike {
+    position: absolute;
+    left: -5px;
+    top: 52%;
+    height: 7px;
+    background: var(--red);
+    border-radius: 4px;
+    transform: rotate(-0.8deg);
+    transform-origin: left center;
+  }
+  .s1-stamp {
+    position: absolute;
+    right: 26px;
+    bottom: -26px;
+    border: 6px solid var(--red);
+    border-radius: 12px;
+    padding: 8px 28px;
+    font-family: "Permanent Marker", cursive;
+    font-size: 50px;
+    color: var(--red);
+    background: var(--card);
+    box-shadow: 6px 6px 0 rgba(29, 26, 22, 0.35);
+    letter-spacing: 2px;
+  }
+
+  /* ==================== SCENE 2: REVEAL + ASSISTANTS (BIG & CLEAN) ==================== */
+  #scene-2 {
+    justify-content: center;
+    gap: 28px;
+  }
+  .s2-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+  }
+  .egg-badge {
+    width: 136px;
+    height: 136px;
+    border: 5px solid var(--ink);
+    border-radius: 26px;
+    box-shadow: 7px 7px 0 var(--ink);
+    overflow: hidden;
+    flex: none;
+    background: var(--gold);
+    transform: rotate(-3deg);
+  }
+  .egg-badge img { width: 100%; height: 100%; display: block; }
+  .s2-brand-name {
+    font-family: "Permanent Marker", cursive;
+    font-size: 112px;
+    line-height: 0.92;
+    color: var(--red);
+    transform: rotate(-2deg);
+    margin: 0;
+  }
+  .s2-claim {
+    font-family: "Permanent Marker", cursive;
+    font-size: 64px;
+    line-height: 1.08;
+    margin: 0;
+    color: var(--ink);
+  }
+  .s2-claim .hl {
+    background: var(--gold);
+    padding: 2px 16px;
+    border: 4px solid var(--ink);
+    display: inline-block;
+    transform: rotate(-1deg);
+  }
+  .s2-assistants {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 10px;
+  }
+  .asst-card {
+    background: var(--card);
+    border: 5px solid var(--ink);
+    border-radius: var(--wob);
+    box-shadow: 7px 7px 0 var(--ink);
+    padding: 28px 14px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+  }
+  .asst-icon {
+    width: 92px;
+    height: 92px;
+    border-radius: 20px;
+    border: 4px solid var(--ink);
+    display: grid;
+    place-items: center;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .asst-name {
+    font-family: "Permanent Marker", cursive;
+    font-size: 36px;
+    line-height: 1.05;
+  }
+  .asst-status {
+    background: var(--green-bg);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    padding: 4px 16px;
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .s2-modes {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 4px;
+  }
+  .s2-mode-pill {
+    background: var(--note);
+    border: 3.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 10px 24px;
+    font-family: "Permanent Marker", cursive;
+    font-size: 30px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  /* ==================== ASSISTANT CARDS (SCENES 3, 4, 5 — BIGGER & NON-TECH!) ==================== */
+  .asst-panel {
+    background: #fff;
+    border: 5px solid var(--ink);
+    border-radius: 20px 24px 20px 22px / 24px 20px 22px 20px;
+    box-shadow: 8px 8px 0 var(--ink);
+    padding: 22px 26px;
+    margin-bottom: 18px;
+  }
+  .asst-panel-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 3px dashed rgba(29,26,22,0.25);
+  }
+  .asst-mini-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    border: 3px solid var(--ink);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .asst-panel-title {
+    font-family: "Permanent Marker", cursive;
+    font-size: 34px;
+    color: var(--ink);
+  }
+  .asst-status-tag {
+    margin-left: auto;
+    background: var(--green-bg);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    padding: 3px 16px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .chat-user {
+    align-self: flex-end;
+    background: var(--ink);
+    color: var(--card);
+    border-radius: 20px 20px 4px 20px;
+    padding: 14px 22px;
+    font-size: 36px;
+    line-height: 1.18;
+    max-width: 94%;
+    margin-left: auto;
+    margin-bottom: 14px;
+  }
+  .chat-reply {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--green-bg);
+    border: 3.5px solid var(--ink);
+    border-radius: 20px 20px 20px 4px;
+    padding: 12px 20px;
+    font-size: 34px;
+    line-height: 1.18;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .sync-bridge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    margin-bottom: 14px;
+    font-family: "Permanent Marker", cursive;
+    font-size: 28px;
+    color: var(--muted);
+  }
+  .sync-bridge.lit { color: var(--green); }
+
+  /* ==================== BIGGER REAL MYFOOD PANTRY SHELL (2.14x SCALE!) ==================== */
+  .pantry-frame {
+    position: relative;
+    width: 796px;
+    flex: 1;
+    min-height: 0;
+    background: var(--paper) radial-gradient(rgba(29,26,22,.11) 1.5px, transparent 1.8px) 0 0 / 24px 24px;
+    border: 5px solid var(--ink);
+    border-radius: 30px;
+    box-shadow: 10px 10px 0 var(--ink);
+    overflow: hidden;
+  }
+  .pantry-scaler {
+    width: 368px;
+    transform: scale(2.135);
+    transform-origin: top left;
+    padding: 12px 12px 0;
+    position: relative;
+  }
+  .pantry-scaler .top {
+    margin-bottom: 14px;
+  }
+  .pantry-scaler .cat {
+    margin: 8px 2px 10px;
+    font-size: 1.05rem;
+  }
+  .pantry-scaler .toast {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 8px;
+    z-index: 30;
+    max-width: none;
+    margin: 0;
+    font-size: 14px;
+    padding: 5px 12px;
+    min-height: 54px;
+  }
+  .pantry-scaler .toast .linkbtn {
+    min-height: 30px;
+    padding: 2px 4px;
+    font-size: 14px;
+  }
+  .pantry-scaler .items {
+    gap: 12px;
+  }
+  .pantry-scaler .item {
+    min-height: 136px;
+    padding: 12px 11px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .pantry-scaler .item .emoji {
+    font-size: 2.3rem;
+  }
+  .pantry-scaler .item .name {
+    font-size: 1.2rem;
+    line-height: 1.2;
+    padding-bottom: 2px;
+  }
+  .pantry-scaler .item .qty {
+    font-size: 1.45rem;
+  }
+  .pantry-scaler .owner-badge {
+    width: 26px;
+    height: 26px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    font-size: 0.9rem;
+    line-height: 1;
+    vertical-align: middle;
+  }
+  .pantry-scaler .item.flash {
+    box-shadow: 0 0 0 4px var(--gold), 4px 4px 0 var(--ink);
+  }
+  .delta-badge {
+    position: absolute;
+    top: -12px;
+    left: 46px;
+    background: var(--ink);
+    color: var(--gold);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-family: "Permanent Marker", cursive;
+    font-size: 13.5px;
+    z-index: 12;
+    box-shadow: 2px 2px 0 rgba(29,26,22,0.3);
+  }
+  .delta-badge.good { background: var(--green); color: #fff; }
+  .delta-badge.bad { background: var(--red); color: #fff; }
+
+  .frame-tabbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 86px;
+    background: var(--card);
+    border-top: 4px solid var(--ink);
+    display: flex;
+    z-index: 20;
+  }
+  .frame-tabbar .tb {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    font-size: 23px;
+    color: var(--muted);
+  }
+  .frame-tabbar .tb .e {
+    font-size: 34px;
+    line-height: 1.05;
+    filter: grayscale(0.75);
+  }
+  .frame-tabbar .tb.on {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .frame-tabbar .tb.on .e {
+    filter: none;
+    transform: rotate(-6deg) scale(1.14);
+  }
+
+  /* ==================== SCENE 4: VOICE ==================== */
+  .voice-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 14px;
+  }
+  .mic-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 4px solid var(--ink);
+    background: var(--red);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex: none;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .mic-btn.done { background: var(--green); }
+  .wave-bars {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 66px;
+    flex: 1;
+  }
+  .wave-bar {
+    flex: 1;
+    background: var(--ink);
+    border-radius: 6px;
+    min-height: 10px;
+  }
+  .voice-quote {
+    font-size: 36px;
+    line-height: 1.2;
+    color: var(--ink);
+    margin: 0 0 12px;
+    font-weight: 700;
+  }
+
+  /* ==================== SCENE 5: PHOTO ==================== */
+  .photo-grid {
+    display: flex;
+    gap: 22px;
+    align-items: stretch;
+  }
+  .photo-snap {
+    position: relative;
+    width: 248px;
+    height: 248px;
+    flex: none;
+    background: #23201c;
+    border: 4px solid var(--ink);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .photo-flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .photo-scanline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 9px;
+    background: linear-gradient(90deg, transparent, var(--gold), #fff, var(--gold), transparent);
+    box-shadow: 0 0 20px 5px rgba(242,182,50,0.88);
+    opacity: 0;
+    z-index: 9;
+  }
+  .photo-side {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .parsed-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 8px 0;
+  }
+  .parsed-pill {
+    background: var(--note);
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    padding: 5px 14px;
+    font-size: 27px;
+    font-weight: 700;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .frame-composer {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 98px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    z-index: 18;
+  }
+  .frame-composer .fc-input {
+    flex: 1;
+    height: 62px;
+    border: 4px solid var(--ink);
+    border-radius: 31px;
+    background: #fff;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    font-size: 27px;
+    color: var(--muted);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .frame-composer .fc-cam {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 4px solid var(--ink);
+    background: var(--gold);
+    display: grid;
+    place-items: center;
+    font-size: 28px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  /* ==================== SCENE 6: PAN -> EGG CRACK -> LOGO FINALE ==================== */
+  #scene-6 {
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    top: 260px;
+    left: 130px;
+    width: 796px;
+    height: 1260px;
+  }
+  #pan-stage {
+    position: absolute;
+    left: 78px;
+    top: 230px;
+    width: 640px;
+    height: 640px;
+    overflow: visible;
+    pointer-events: none;
+  }
+  #s6-text-block {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 605px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 24px;
+  }
+  .s6-brand {
+    font-family: "Permanent Marker", cursive;
+    font-size: 132px;
+    line-height: 0.9;
+    color: var(--red);
+    transform: rotate(-2deg);
+    margin: 0;
+  }
+  .s6-sub {
+    font-family: "Permanent Marker", cursive;
+    font-size: 46px;
+    line-height: 1.12;
+    color: var(--ink);
+    margin: 0;
+  }
+  .s6-ai-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    margin-top: 12px;
+  }
+  .s6-ai-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .s6-ai-sq {
+    width: 88px;
+    height: 88px;
+    border-radius: 22px;
+    border: 4px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    display: grid;
+    place-items: center;
+  }
+  .s6-ai-lbl {
+    font-family: "Permanent Marker", cursive;
+    font-size: 28px;
+    color: var(--ink);
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="paper-grain"></div>
+
+  <!-- ==================== SCENE 1: HOOK (0.0s – 3.2s) ==================== -->
+  <section id="scene-1" class="scene">
+    <h1 class="s1-headline">
+      <span id="s1-l1" style="display:block">Manual pantry tracking</span>
+      <span id="s1-l2" class="red-word">is broken.</span>
+    </h1>
+    <p id="s1-sub" class="s1-sub">Nobody logs 3 eggs by hand.</p>
+
+    <div id="s1-note" class="s1-note">
+      <div class="s1-note-title">The old way:</div>
+      <div class="s1-check"><span class="s1-box" id="s1-b1"></span><span class="s1-txt">1. Open pantry spreadsheet<span class="s1-strike" id="s1-st1" style="width:0%"></span></span></div>
+      <div class="s1-check"><span class="s1-box" id="s1-b2"></span><span class="s1-txt">2. Search “Eggs (large)”<span class="s1-strike" id="s1-st2" style="width:0%"></span></span></div>
+      <div class="s1-check"><span class="s1-box" id="s1-b3"></span><span class="s1-txt">3. Give up after 2 days<span class="s1-strike" id="s1-st3" style="width:0%"></span></span></div>
+      <div id="s1-stamp" class="s1-stamp">DEPRECATED</div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 2: REVEAL + ASSISTANTS (3.2s – 6.4s) ==================== -->
+  <section id="scene-2" class="scene">
+    <div id="s2-hero" class="s2-brand-row">
+      <div class="egg-badge"><img src="/public/favicon.svg" alt="MyFood logo"></div>
+      <div class="s2-brand-name">MyFood</div>
+    </div>
+    <div id="s2-claim" class="s2-claim">Your fridge,<br><span class="hl">inside your AI.</span></div>
+
+    <div class="s2-assistants">
+      <div id="s2-a1" class="asst-card" style="transform:rotate(-1.2deg)">
+        <div class="asst-icon" style="background:#D97757">
+          <svg width="54" height="54" viewBox="0 0 32 32" fill="none">
+            <path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8L6.8 25.2" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="asst-name">Claude</div>
+        <div class="asst-status">✓ Connected</div>
+      </div>
+      <div id="s2-a2" class="asst-card" style="transform:rotate(0.8deg)">
+        <div class="asst-icon" style="background:#10A37F">
+          <svg width="54" height="54" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="10" r="6" stroke="#fff" stroke-width="2.8"/>
+            <circle cx="11" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+            <circle cx="21" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+          </svg>
+        </div>
+        <div class="asst-name">ChatGPT</div>
+        <div class="asst-status">✓ Connected</div>
+      </div>
+      <div id="s2-a3" class="asst-card" style="transform:rotate(-0.8deg)">
+        <div class="asst-icon" style="background:#4285F4">
+          <svg width="54" height="54" viewBox="0 0 32 32" fill="none">
+            <path d="M16 3C16.8 11.5 20.5 15.2 29 16C20.5 16.8 16.8 20.5 16 29C15.2 20.5 11.5 16.8 3 16C11.5 15.2 15.2 11.5 16 3Z" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="asst-name">Gemini</div>
+        <div class="asst-status">✓ Connected</div>
+      </div>
+    </div>
+
+    <div id="s2-modes" class="s2-modes">
+      <span class="s2-mode-pill">💬 Text</span>
+      <span class="s2-mode-pill">🎙️ Voice</span>
+      <span class="s2-mode-pill">📷 Photos</span>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 3: TEXT (6.4s – 10.4s) ==================== -->
+  <section id="scene-3" class="scene">
+    <div id="s3-head" class="step-head">
+      <div class="step-num">01</div>
+      <h1 class="step-title">Just text it.</h1>
+    </div>
+
+    <div id="s3-chat" class="asst-panel">
+      <div class="asst-panel-bar">
+        <div class="asst-mini-icon" style="background:#D97757">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="asst-panel-title">Claude</span>
+        <span class="asst-status-tag">Connected</span>
+      </div>
+      <div id="s3-user" class="chat-user"></div>
+      <div id="s3-reply" class="chat-reply"><span>✓</span><span>Updated! 4 eggs &amp; 400 ml left.</span></div>
+    </div>
+
+    <div id="s3-bridge" class="sync-bridge">↓ live pantry sync ↓</div>
+
+    <div class="pantry-frame">
+      <div class="pantry-scaler">
+        <div id="s3-toast" class="toast" style="display:none">
+          <span>Logged: 3 Eggs, 200ml Oat milk</span>
+          <button class="linkbtn">Undo</button>
+        </div>
+        <div class="top">
+          <span class="brand">MyFood</span>
+          <button class="btn icon right">+</button>
+          <button class="avatar">🦊</button>
+        </div>
+        <div class="cat">dairy &amp; drinks</div>
+        <div class="items">
+          <div id="s3-item-eggs" class="item">
+            <span id="s3-delta-eggs" class="delta-badge bad" style="display:none">-3 pc</span>
+            <div class="emoji">🥚</div>
+            <span class="name">Eggs</span>
+            <div id="s3-qty-eggs" class="qty">7 <small>pc</small></div>
+            <div class="small muted">78 kcal · 6.3g P</div>
+            <button class="take">3</button>
+          </div>
+          <div id="s3-item-milk" class="item">
+            <span id="s3-delta-milk" class="delta-badge bad" style="display:none">-200 ml</span>
+            <div class="emoji">🥛<span class="owner-badge">🦊</span></div>
+            <span class="name">Oat milk</span>
+            <div id="s3-qty-milk" class="qty">600 <small>ml</small></div>
+            <div class="small muted">46 kcal / 100ml</div>
+            <button class="take">200</button>
+          </div>
+        </div>
+      </div>
+      <div class="frame-composer">
+        <div class="fc-input">Ate 2 eggs… or snap a receipt</div>
+        <div class="fc-cam">📷</div>
+      </div>
+      <div class="frame-tabbar">
+        <div class="tb on"><span class="e">🥫</span>Pantry</div>
+        <div class="tb"><span class="e">💸</span>Spend</div>
+        <div class="tb"><span class="e">📜</span>History</div>
+        <div class="tb"><span class="e">🙂</span>Me</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 4: VOICE (10.4s – 14.4s) ==================== -->
+  <section id="scene-4" class="scene">
+    <div id="s4-head" class="step-head">
+      <div class="step-num">02</div>
+      <h1 class="step-title">Or just talk.</h1>
+    </div>
+
+    <div id="s4-voice" class="asst-panel">
+      <div class="asst-panel-bar">
+        <div class="asst-mini-icon" style="background:#10A37F">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="10" r="6" stroke="#fff" stroke-width="2.8"/>
+            <circle cx="11" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+            <circle cx="21" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+          </svg>
+        </div>
+        <span class="asst-panel-title">ChatGPT Voice · Siri</span>
+        <span class="asst-status-tag">🎙️ Hands-free</span>
+      </div>
+      <div class="voice-row">
+        <div id="s4-mic" class="mic-btn">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+            <rect x="9" y="2" width="6" height="12" rx="3" fill="#fff"/>
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div id="s4-wave" class="wave-bars"></div>
+      </div>
+      <p id="s4-quote" class="voice-quote"></p>
+      <div id="s4-reply" class="chat-reply" style="font-size:30px"><span>✓</span><span>4 portions saved &amp; beef deducted.</span></div>
+    </div>
+
+    <div id="s4-bridge" class="sync-bridge">↓ meal &amp; ingredients synced ↓</div>
+
+    <div class="pantry-frame">
+      <div class="pantry-scaler">
+        <div id="s4-toast" class="toast" style="display:none">
+          <span>Cooked 🍲 Bolognese (4 portions)</span>
+          <button class="linkbtn">Undo</button>
+        </div>
+        <div class="top">
+          <span class="brand">MyFood</span>
+          <button class="btn icon right">+</button>
+          <button class="avatar">🦊</button>
+        </div>
+        <div class="cat">meals &amp; meat</div>
+        <div class="items">
+          <div id="s4-item-bolo" class="item out">
+            <span id="s4-delta-bolo" class="delta-badge good" style="display:none">+4 port</span>
+            <div class="emoji">🍲</div>
+            <span class="name">Bolognese</span>
+            <div id="s4-qty-bolo" class="qty">0 <small>g</small></div>
+            <div id="s4-sub-bolo" class="small muted">Out of stock</div>
+            <button class="take">300</button>
+          </div>
+          <div id="s4-item-beef" class="item">
+            <span id="s4-delta-beef" class="delta-badge bad" style="display:none">-500 g</span>
+            <div class="emoji">🥩</div>
+            <span class="name">Minced beef</span>
+            <div id="s4-qty-beef" class="qty">500 <small>g</small></div>
+            <div id="s4-sub-beef" class="small muted">210 kcal / 100g</div>
+            <button class="take">250</button>
+          </div>
+        </div>
+      </div>
+      <div class="frame-composer">
+        <div class="fc-input">Ate 2 eggs… or snap a receipt</div>
+        <div class="fc-cam">📷</div>
+      </div>
+      <div class="frame-tabbar">
+        <div class="tb on"><span class="e">🥫</span>Pantry</div>
+        <div class="tb"><span class="e">💸</span>Spend</div>
+        <div class="tb"><span class="e">📜</span>History</div>
+        <div class="tb"><span class="e">🙂</span>Me</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 5: PHOTO (14.4s – 18.4s) ==================== -->
+  <section id="scene-5" class="scene">
+    <div id="s5-head" class="step-head">
+      <div class="step-num">03</div>
+      <h1 class="step-title">Or snap a photo.</h1>
+    </div>
+
+    <div id="s5-card" class="asst-panel">
+      <div class="asst-panel-bar">
+        <div class="asst-mini-icon" style="background:#4285F4">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <path d="M16 3C16.8 11.5 20.5 15.2 29 16C20.5 16.8 16.8 20.5 16 29C15.2 20.5 11.5 16.8 3 16C11.5 15.2 15.2 11.5 16 3Z" fill="#fff"/>
+          </svg>
+        </div>
+        <span class="asst-panel-title">Gemini · Photo</span>
+        <span class="asst-status-tag">📷 Receipt / Fridge</span>
+      </div>
+      <div class="photo-grid">
+        <div class="photo-snap">
+          <svg width="248" height="248" viewBox="0 0 246 246">
+            <rect width="246" height="246" fill="#2b2620"/>
+            <rect x="0" y="180" width="246" height="66" fill="#3b342c"/>
+            <g transform="rotate(-2.5 123 123)">
+              <path d="M48 24 L198 24 L198 218 L188 210 L178 218 L168 210 L158 218 L148 210 L138 218 L128 210 L118 218 L108 210 L98 218 L88 210 L78 218 L68 210 L58 218 L48 210 Z" fill="#fbf5e4" stroke="#1d1a16" stroke-width="4"/>
+              <text x="123" y="54" text-anchor="middle" font-family="Permanent Marker, cursive" font-size="14" fill="#1d1a16">MARKET RECEIPT</text>
+              <line x1="62" y1="64" x2="184" y2="64" stroke="#1d1a16" stroke-width="2" stroke-dasharray="4 3"/>
+              <text x="64" y="96" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#1d1a16">EGGS 10 PK</text>
+              <text x="182" y="96" text-anchor="end" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#5d5446">x10</text>
+              <text x="64" y="132" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#1d1a16">SPINACH</text>
+              <text x="182" y="132" text-anchor="end" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#5d5446">150g</text>
+              <line x1="62" y1="164" x2="184" y2="164" stroke="#1d1a16" stroke-width="2" stroke-dasharray="4 3"/>
+              <text x="64" y="190" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#2e7d3a">TOTAL PAID</text>
+              <text x="182" y="190" text-anchor="end" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#2e7d3a">OK</text>
+            </g>
+            <path d="M16 38 V16 H38 M208 16 H230 V38 M16 208 V230 H38 M208 230 H230 V208" fill="none" stroke="#f2b632" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <div id="s5-scan" class="photo-scanline"></div>
+          <div id="s5-flash" class="photo-flash"></div>
+        </div>
+
+        <div class="photo-side">
+          <div class="chat-user" style="font-size:30px;padding:12px 18px;margin:0 0 6px;max-width:100%;align-self:stretch">“Restock from this”</div>
+          <div class="parsed-pills">
+            <span id="s5-p1" class="parsed-pill">🥚 +10</span>
+            <span id="s5-p2" class="parsed-pill">🥬 +150g</span>
+          </div>
+          <div id="s5-reply" class="chat-reply" style="font-size:27px;padding:10px 14px"><span>✓</span><span>Pantry restocked!</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s5-bridge" class="sync-bridge">↓ restock &amp; expiry dates ↓</div>
+
+    <div class="pantry-frame">
+      <div class="pantry-scaler">
+        <div id="s5-toast" class="toast" style="display:none">
+          <span>Restocked Eggs &amp; Spinach!</span>
+          <button class="linkbtn">Undo</button>
+        </div>
+        <div class="top">
+          <span class="brand">MyFood</span>
+          <button class="btn icon right">+</button>
+          <button class="avatar">🦊</button>
+        </div>
+        <div class="cat">fresh &amp; dairy</div>
+        <div class="items">
+          <div id="s5-item-eggs" class="item low">
+            <span id="s5-delta-eggs" class="delta-badge good" style="display:none">+10 pc</span>
+            <div class="emoji">🥚</div>
+            <span class="name">Eggs</span>
+            <div id="s5-qty-eggs" class="qty">2 <small>pc</small></div>
+            <div id="s5-sub-eggs" class="small exp-soon">Running low</div>
+            <button class="take">3</button>
+          </div>
+          <div id="s5-item-spinach" class="item low">
+            <span id="s5-delta-spinach" class="delta-badge good" style="display:none">+150 g</span>
+            <div class="emoji">🥬</div>
+            <span class="name">Baby spinach</span>
+            <div id="s5-qty-spinach" class="qty">25 <small>g</small></div>
+            <div id="s5-sub-spinach" class="small exp-soon">Running low</div>
+            <button class="take">50</button>
+          </div>
+        </div>
+      </div>
+      <div class="frame-composer">
+        <div class="fc-input">Ate 2 eggs… or snap a receipt</div>
+        <div class="fc-cam">📷</div>
+      </div>
+      <div class="frame-tabbar">
+        <div class="tb on"><span class="e">🥫</span>Pantry</div>
+        <div class="tb"><span class="e">💸</span>Spend</div>
+        <div class="tb"><span class="e">📜</span>History</div>
+        <div class="tb"><span class="e">🙂</span>Me</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 6: TOP-DOWN PAN EGG-CRACK -> APP LOGO FINALE (18.4s – 24.0s) ==================== -->
+  <section id="scene-6" class="scene">
+    <svg id="pan-stage" viewBox="0 0 640 640" width="640" height="640">
+      <!-- LAYER 1: TOP-DOWN CAST-IRON FRYING PAN -->
+      <g id="pan-group">
+        <!-- Pan drop shadow -->
+        <g transform="translate(14 16)" opacity="0.28">
+          <g transform="rotate(38 320 320)">
+            <rect x="520" y="286" width="235" height="68" rx="34" fill="#1d1a16"/>
+          </g>
+          <circle cx="320" cy="320" r="236" fill="#1d1a16"/>
+        </g>
+
+        <!-- Skillet handle (angled bottom-right) -->
+        <g transform="rotate(38 320 320)">
+          <rect x="512" y="288" width="230" height="64" rx="32" fill="#2e2a25" stroke="#1d1a16" stroke-width="10"/>
+          <!-- Handle metallic collar / rivets -->
+          <rect x="506" y="294" width="44" height="52" rx="10" fill="#464038" stroke="#1d1a16" stroke-width="7"/>
+          <circle cx="528" cy="309" r="5.5" fill="#1d1a16"/>
+          <circle cx="528" cy="331" r="5.5" fill="#1d1a16"/>
+          <!-- Hanging hole -->
+          <ellipse cx="702" cy="320" rx="18" ry="11" fill="#ece2c6" stroke="#1d1a16" stroke-width="6"/>
+          <!-- Handle highlight -->
+          <line x1="564" y1="305" x2="665" y2="305" stroke="rgba(255,255,255,0.16)" stroke-width="6" stroke-linecap="round"/>
+        </g>
+
+        <!-- Side pour spouts -->
+        <path d="M90 296 Q68 320 90 344" fill="#2e2a25" stroke="#1d1a16" stroke-width="10" stroke-linejoin="round"/>
+        <path d="M550 296 Q572 320 550 344" fill="#2e2a25" stroke="#1d1a16" stroke-width="10" stroke-linejoin="round"/>
+
+        <!-- Outer skillet wall -->
+        <circle cx="320" cy="320" r="232" fill="#3a352f" stroke="#1d1a16" stroke-width="11"/>
+        <!-- Inner rim bevel -->
+        <circle cx="320" cy="320" r="206" fill="#24201c" stroke="#1d1a16" stroke-width="6"/>
+        <!-- Brushed pan sheen arcs -->
+        <path d="M168 212 A186 186 0 0 1 398 150" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="10" stroke-linecap="round"/>
+        <path d="M210 475 A175 175 0 0 0 475 390" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="7" stroke-linecap="round"/>
+        <!-- Subtle oil sheen circle -->
+        <circle cx="320" cy="320" r="142" fill="rgba(242,182,50,0.06)"/>
+      </g>
+
+      <!-- LAYER 2: GOLD APP ICON SQUARE (snaps in behind the egg as pan disappears!) -->
+      <g id="logo-card-bg" opacity="0">
+        <!-- Hard comic ink shadow -->
+        <rect x="190" y="190" width="280" height="280" rx="54" fill="#1d1a16"/>
+        <!-- Gold MyFood rounded icon square -->
+        <rect x="180" y="180" width="280" height="280" rx="54" fill="#f2b632" stroke="#1d1a16" stroke-width="10"/>
+      </g>
+
+      <!-- LAYER 3: EXACT MYFOOD FRIED EGG LOGO (favicon.svg paths centered at 320,320!) -->
+      <g id="fried-egg-group" opacity="0">
+        <!-- Egg white + shadow (exact favicon.svg geometry!) -->
+        <g id="egg-white-layer" transform="translate(320 320)">
+          <g transform="scale(0.55) translate(-256 -256) rotate(-6 256 256)">
+            <path d="M118 286c-30-70 22-150 96-160 40-6 62 18 98 14 62-8 104 44 96 108-6 52-48 70-66 104-22 42-74 62-126 44-44-16-78-64-98-110z" fill="#1d1a16" transform="translate(14 14)"/>
+            <path d="M118 286c-30-70 22-150 96-160 40-6 62 18 98 14 62-8 104 44 96 108-6 52-48 70-66 104-22 42-74 62-126 44-44-16-78-64-98-110z" fill="#fbf5e4" stroke="#1d1a16" stroke-width="14" stroke-linejoin="round"/>
+          </g>
+        </g>
+        <!-- Golden yolk + highlight (exact favicon.svg geometry!) -->
+        <g id="egg-yolk-layer" transform="translate(320 320)">
+          <g transform="scale(0.55) translate(-256 -256) rotate(-6 256 256)">
+            <circle cx="262" cy="262" r="74" fill="#f2b632" stroke="#1d1a16" stroke-width="14"/>
+            <path d="M228 236c8-18 26-28 44-26" fill="none" stroke="#fbf5e4" stroke-width="14" stroke-linecap="round"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- LAYER 3B: SIZZLE PUFFS & CRACK STARBURST -->
+      <g id="crack-burst" opacity="0">
+        <line x1="320" y1="150" x2="320" y2="115" stroke="#f2b632" stroke-width="9" stroke-linecap="round"/>
+        <line x1="455" y1="205" x2="486" y2="178" stroke="#fff27a" stroke-width="9" stroke-linecap="round"/>
+        <line x1="485" y1="335" x2="522" y2="342" stroke="#f2b632" stroke-width="9" stroke-linecap="round"/>
+        <line x1="185" y1="205" x2="154" y2="178" stroke="#fff27a" stroke-width="9" stroke-linecap="round"/>
+        <line x1="155" y1="335" x2="118" y2="342" stroke="#f2b632" stroke-width="9" stroke-linecap="round"/>
+      </g>
+      <g id="sizzle-puffs" opacity="0">
+        <circle cx="206" cy="242" r="9" fill="#fbf5e4" stroke="#1d1a16" stroke-width="4"/>
+        <circle cx="440" cy="260" r="7" fill="#fff27a" stroke="#1d1a16" stroke-width="3.5"/>
+        <circle cx="418" cy="408" r="8" fill="#fbf5e4" stroke="#1d1a16" stroke-width="4"/>
+        <circle cx="225" cy="410" r="6" fill="#fff27a" stroke="#1d1a16" stroke-width="3.5"/>
+      </g>
+
+      <!-- LAYER 4: SMOOTH WHOLE EGG (before crack) -> CRACK LINE -> SPLITTING EGGSHELL HALVES -->
+      <g id="whole-egg" opacity="0">
+        <ellipse cx="320" cy="320" rx="92" ry="92" fill="#f7e6c4" stroke="#1d1a16" stroke-width="9"/>
+        <path d="M 262 276 Q 252 312 262 350" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.72"/>
+        <path id="egg-crack-line" d="M 320 228 L 304 258 L 326 288 L 302 320 L 326 352 L 304 382 L 320 412" fill="none" stroke="#1d1a16" stroke-width="8" stroke-linejoin="round" opacity="0"/>
+      </g>
+      <g id="shell-left" opacity="0">
+        <path d="M 320 228 C 258 228 228 274 228 320 C 228 366 258 412 320 412 L 304 382 L 326 352 L 302 320 L 326 288 L 304 258 Z"
+              fill="#f7e6c4" stroke="#1d1a16" stroke-width="9" stroke-linejoin="round"/>
+        <path d="M 262 276 Q 252 312 262 350" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.65"/>
+      </g>
+      <g id="shell-right" opacity="0">
+        <path d="M 320 228 C 382 228 412 274 412 320 C 412 366 382 412 320 412 L 304 382 L 326 352 L 302 320 L 326 288 L 304 258 Z"
+              fill="#f0d9ad" stroke="#1d1a16" stroke-width="9" stroke-linejoin="round"/>
+      </g>
+    </svg>
+
+    <!-- FINAL SETTLED TEXT + AI LOGOS ONLY -->
+    <div id="s6-text-block">
+      <div id="s6-brand" class="s6-brand">MyFood</div>
+      <h1 id="s6-sub" class="s6-sub">Your pantry now listens<br>to your AI.</h1>
+      <div id="s6-ais" class="s6-ai-row">
+        <div class="s6-ai-badge">
+          <div class="s6-ai-sq" style="background:#D97757">
+            <svg width="50" height="50" viewBox="0 0 32 32" fill="none">
+              <path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8L6.8 25.2" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="s6-ai-lbl">Claude</span>
+        </div>
+        <div class="s6-ai-badge">
+          <div class="s6-ai-sq" style="background:#10A37F">
+            <svg width="50" height="50" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="10" r="6" stroke="#fff" stroke-width="2.8"/>
+              <circle cx="11" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+              <circle cx="21" cy="19" r="6" stroke="#fff" stroke-width="2.8"/>
+            </svg>
+          </div>
+          <span class="s6-ai-lbl">ChatGPT</span>
+        </div>
+        <div class="s6-ai-badge">
+          <div class="s6-ai-sq" style="background:#4285F4">
+            <svg width="50" height="50" viewBox="0 0 32 32" fill="none">
+              <path d="M16 3C16.8 11.5 20.5 15.2 29 16C20.5 16.8 16.8 20.5 16 29C15.2 20.5 11.5 16.8 3 16C11.5 15.2 15.2 11.5 16 3Z" fill="#fff"/>
+            </svg>
+          </div>
+          <span class="s6-ai-lbl">Gemini</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="safe-overlay">
+    <div class="band-top">TOP PLATFORM UI (y &lt; 250)</div>
+    <div class="band-right">RIGHT UI (x &gt; 940, y &gt; 960)</div>
+    <div class="band-bottom">BOTTOM CAPTION / AUDIO UI (y &gt; 1536)</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const waveEl = document.getElementById('s4-wave');
+  const waveBars = [];
+  for (let i = 0; i < 16; i++) {
+    const b = document.createElement('div');
+    b.className = 'wave-bar';
+    waveEl.appendChild(b);
+    waveBars.push(b);
+  }
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = x => 1 - Math.pow(1 - clamp01(x), 3);
+  const easeInOutCubic = x => {
+    const t = clamp01(x);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const easeOutBack = x => {
+    const t = clamp01(x);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+  const prog = (t, start, dur) => clamp01((t - start) / dur);
+
+  // Ultra-snappy hard-cut punch (instant full opacity, fast elastic settle)
+  function punchIn(el, t, start = 0, dur = 0.12, yDist = 18, baseRot = 0) {
+    const p = prog(t, start, dur);
+    const e = easeOutCubic(p);
+    el.style.opacity = '1';
+    const y = (1 - e) * yDist;
+    const s = 0.95 + 0.05 * e;
+    el.style.transform = `translateY(${y.toFixed(1)}px) scale(${s.toFixed(3)}) rotate(${baseRot}deg)`;
+  }
+
+  function popIn(el, t, start, dur = 0.15, yDist = 24, baseRot = 0) {
+    const p = prog(t, start, dur);
+    if (p <= 0) { el.style.opacity = '0'; return; }
+    const e = easeOutBack(p);
+    el.style.opacity = String(clamp01(p * 4.0));
+    const y = (1 - e) * yDist;
+    const s = 0.90 + 0.10 * e;
+    el.style.transform = `translateY(${y.toFixed(1)}px) scale(${s.toFixed(3)}) rotate(${baseRot}deg)`;
+  }
+
+  function slideUp(el, t, start, dur = 0.16, yDist = 24, baseRot = 0) {
+    const p = prog(t, start, dur);
+    if (p <= 0) { el.style.opacity = '0'; return; }
+    const e = easeOutCubic(p);
+    el.style.opacity = String(clamp01(p * 3.5));
+    const y = (1 - e) * yDist;
+    el.style.transform = `translateY(${y.toFixed(1)}px) rotate(${baseRot}deg)`;
+  }
+
+  function setActiveScene(idx) {
+    for (let i = 1; i <= 6; i++) {
+      document.getElementById(`scene-${i}`).style.display = (i === idx) ? 'flex' : 'none';
+    }
+  }
+
+  // ==================== SCENE 1: HOOK (0.0 – 3.2s) ====================
+  function renderScene1(t) {
+    setActiveScene(1);
+    punchIn(document.getElementById('s1-l1'), t, 0.0, 0.12, 18, 0);
+    popIn(document.getElementById('s1-l2'), t, 0.36, 0.15, 26, -1);
+    slideUp(document.getElementById('s1-sub'), t, 0.72, 0.16, 18, 0);
+    popIn(document.getElementById('s1-note'), t, 1.12, 0.16, 36, -1.2);
+
+    const strikeTimes = [1.45, 1.62, 1.79];
+    strikeTimes.forEach((st, idx) => {
+      const p = easeOutCubic(prog(t, st, 0.12));
+      document.getElementById(`s1-st${idx + 1}`).style.width = `${(p * 104).toFixed(1)}%`;
+      document.getElementById(`s1-b${idx + 1}`).textContent = p > 0.25 ? '✕' : '';
+    });
+
+    const stampEl = document.getElementById('s1-stamp');
+    const sp = prog(t, 2.00, 0.14);
+    if (sp <= 0) {
+      stampEl.style.opacity = '0';
+    } else {
+      const se = easeOutBack(sp);
+      const scale = 1.9 - 0.9 * se;
+      stampEl.style.opacity = String(clamp01(sp * 4));
+      stampEl.style.transform = `scale(${scale.toFixed(3)}) rotate(-7deg)`;
+    }
+  }
+
+  // ==================== SCENE 2: REVEAL + ASSISTANTS (3.2 – 6.4s) ====================
+  function renderScene2(t) {
+    setActiveScene(2);
+    const lt = t - 3.2;
+    punchIn(document.getElementById('s2-hero'), lt, 0.0, 0.12, 16, 0);
+    punchIn(document.getElementById('s2-claim'), lt, 0.0, 0.15, 20, 0);
+    popIn(document.getElementById('s2-a1'), lt, 0.50, 0.15, 26, -1.2);
+    popIn(document.getElementById('s2-a2'), lt, 0.70, 0.15, 26, 0.8);
+    popIn(document.getElementById('s2-a3'), lt, 0.90, 0.15, 26, -0.8);
+    slideUp(document.getElementById('s2-modes'), lt, 1.15, 0.16, 18, 0);
+  }
+
+  // ==================== SCENE 3: TEXT (6.4 – 10.4s) ====================
+  function renderScene3(t) {
+    setActiveScene(3);
+    const lt = t - 6.4;
+    punchIn(document.getElementById('s3-head'), lt, 0.0, 0.12, 16, 0);
+    punchIn(document.getElementById('s3-chat'), lt, 0.0, 0.14, 18, 0);
+
+    const msg = '“Had 3 eggs and oat milk”';
+    const tp = prog(lt, 0.12, 0.72);
+    const chars = Math.max(1, Math.round(tp * msg.length));
+    const userEl = document.getElementById('s3-user');
+    userEl.style.opacity = lt >= 0.08 ? '1' : '0';
+    userEl.textContent = msg.slice(0, chars) + (tp < 1 && lt >= 0.12 ? '▌' : '');
+
+    // Update hits right on beat 20 (t = 7.6s -> lt = 1.20s!)
+    const updated = lt >= 1.20;
+    const replyEl = document.getElementById('s3-reply');
+    if (!updated) replyEl.style.opacity = '0';
+    else popIn(replyEl, lt, 1.20, 0.16, 14, 0);
+
+    const bridge = document.getElementById('s3-bridge');
+    bridge.className = updated ? 'sync-bridge lit' : 'sync-bridge';
+    bridge.textContent = updated ? '✓ pantry updated live' : '↓ live pantry sync ↓';
+
+    const flashActive = lt >= 1.20 && lt < 1.85;
+    document.getElementById('s3-item-eggs').className = flashActive ? 'item flash' : 'item';
+    document.getElementById('s3-item-milk').className = flashActive ? 'item flash' : 'item';
+    document.getElementById('s3-qty-eggs').innerHTML = updated ? '4 <small>pc</small>' : '7 <small>pc</small>';
+    document.getElementById('s3-qty-milk').innerHTML = updated ? '400 <small>ml</small>' : '600 <small>ml</small>';
+
+    const dEggs = document.getElementById('s3-delta-eggs');
+    const dMilk = document.getElementById('s3-delta-milk');
+    if (updated) {
+      dEggs.style.display = 'inline-block';
+      dMilk.style.display = 'inline-block';
+      popIn(dEggs, lt, 1.20, 0.16, 14, -4);
+      popIn(dMilk, lt, 1.25, 0.16, 14, 3);
+    } else {
+      dEggs.style.display = 'none';
+      dMilk.style.display = 'none';
+    }
+
+    const toast = document.getElementById('s3-toast');
+    if (lt >= 1.28) {
+      toast.style.display = 'flex';
+      popIn(toast, lt, 1.28, 0.16, -16, 0);
+    } else {
+      toast.style.display = 'none';
+    }
+  }
+
+  // ==================== SCENE 4: VOICE (10.4 – 14.4s) ====================
+  function renderScene4(t) {
+    setActiveScene(4);
+    const lt = t - 10.4;
+    punchIn(document.getElementById('s4-head'), lt, 0.0, 0.12, 16, 0);
+    punchIn(document.getElementById('s4-voice'), lt, 0.0, 0.14, 18, 0);
+
+    // Speaks 0.10..1.45s, updates right on beat 31 (t = 12.0s -> lt = 1.60s!)
+    const speaking = lt >= 0.08 && lt < 1.50;
+    const done = lt >= 1.60;
+
+    const micEl = document.getElementById('s4-mic');
+    micEl.className = done ? 'mic-btn done' : 'mic-btn';
+    const micPulse = speaking ? (1 + 0.08 * Math.sin(lt * Math.PI * 5)) : 1;
+    micEl.style.transform = `scale(${micPulse.toFixed(3)})`;
+
+    waveBars.forEach((bar, i) => {
+      if (speaking) {
+        const envelope = Math.sin((i / 15) * Math.PI);
+        const h = 14 + 48 * envelope * (0.45 + 0.55 * Math.abs(Math.sin(lt * 14.5 + i * 0.78)));
+        bar.style.height = `${h.toFixed(1)}px`;
+        bar.style.background = (i % 3 === 0) ? 'var(--red)' : 'var(--ink)';
+      } else if (done) {
+        const h = 12 + 10 * Math.sin((i / 15) * Math.PI);
+        bar.style.height = `${h.toFixed(1)}px`;
+        bar.style.background = 'var(--green)';
+      } else {
+        bar.style.height = '12px';
+        bar.style.background = 'var(--muted)';
+      }
+    });
+
+    const quote = '“Cooked 4 portions of Bolognese with 500g beef.”';
+    const qp = prog(lt, 0.10, 1.25);
+    document.getElementById('s4-quote').textContent = quote.slice(0, Math.max(1, Math.round(qp * quote.length)));
+
+    const replyEl = document.getElementById('s4-reply');
+    if (!done) replyEl.style.opacity = '0';
+    else popIn(replyEl, lt, 1.60, 0.16, 14, 0);
+
+    const bridge = document.getElementById('s4-bridge');
+    bridge.className = done ? 'sync-bridge lit' : 'sync-bridge';
+    bridge.textContent = done ? '✓ batch cooked & beef deducted' : '↓ meal & ingredients synced ↓';
+
+    const flashActive = lt >= 1.60 && lt < 2.25;
+    document.getElementById('s4-item-bolo').className = done ? (flashActive ? 'item flash' : 'item') : 'item out';
+    document.getElementById('s4-item-beef').className = done ? (flashActive ? 'item out flash' : 'item out') : 'item';
+    document.getElementById('s4-qty-bolo').innerHTML = done ? '4 <small>port · 1200 g</small>' : '0 <small>g</small>';
+    document.getElementById('s4-sub-bolo').textContent = done ? '⏰ 4d left · 140 kcal' : 'Out of stock';
+    document.getElementById('s4-qty-beef').innerHTML = done ? '0 <small>g</small>' : '500 <small>g</small>';
+    document.getElementById('s4-sub-beef').textContent = done ? 'Out of stock' : '210 kcal / 100g';
+
+    const dBolo = document.getElementById('s4-delta-bolo');
+    const dBeef = document.getElementById('s4-delta-beef');
+    if (done) {
+      dBolo.style.display = 'inline-block';
+      dBeef.style.display = 'inline-block';
+      popIn(dBolo, lt, 1.60, 0.16, 14, -4);
+      popIn(dBeef, lt, 1.66, 0.16, 14, 3);
+    } else {
+      dBolo.style.display = 'none';
+      dBeef.style.display = 'none';
+    }
+
+    const toast = document.getElementById('s4-toast');
+    if (lt >= 1.68) {
+      toast.style.display = 'flex';
+      popIn(toast, lt, 1.68, 0.16, -16, 0);
+    } else {
+      toast.style.display = 'none';
+    }
+  }
+
+  // ==================== SCENE 5: PHOTO (14.4 – 18.4s) ====================
+  function renderScene5(t) {
+    setActiveScene(5);
+    const lt = t - 14.4;
+    punchIn(document.getElementById('s5-head'), lt, 0.0, 0.12, 16, 0);
+    punchIn(document.getElementById('s5-card'), lt, 0.0, 0.14, 18, 0);
+
+    // Shutter flash at lt = 0.40s (t = 14.8s beat 38!)
+    const flashEl = document.getElementById('s5-flash');
+    if (lt >= 0.40 && lt < 0.65) {
+      flashEl.style.opacity = String((1 - (lt - 0.40) / 0.25) * 0.92);
+    } else {
+      flashEl.style.opacity = '0';
+    }
+
+    // Fast gold scan sweep 0.58s .. 1.42s
+    const scanEl = document.getElementById('s5-scan');
+    if (lt >= 0.58 && lt <= 1.42) {
+      const sp = (lt - 0.58) / 0.84;
+      scanEl.style.opacity = '1';
+      scanEl.style.top = `${(12 + sp * 220).toFixed(1)}px`;
+    } else {
+      scanEl.style.opacity = '0';
+    }
+
+    popIn(document.getElementById('s5-p1'), lt, 0.75, 0.14, 14, -2);
+    popIn(document.getElementById('s5-p2'), lt, 1.05, 0.14, 14, 2);
+
+    // Restock right on beat 41 (t = 16.0s -> lt = 1.60s!)
+    const restocked = lt >= 1.60;
+    const replyEl = document.getElementById('s5-reply');
+    if (!restocked) replyEl.style.opacity = '0';
+    else popIn(replyEl, lt, 1.60, 0.16, 12, 0);
+
+    const bridge = document.getElementById('s5-bridge');
+    bridge.className = restocked ? 'sync-bridge lit' : 'sync-bridge';
+    bridge.textContent = restocked ? '✓ restocked & low alerts cleared' : '↓ restock & expiry dates ↓';
+
+    const flashActive = lt >= 1.60 && lt < 2.25;
+    document.getElementById('s5-item-eggs').className = restocked ? (flashActive ? 'item flash' : 'item') : 'item low';
+    document.getElementById('s5-item-spinach').className = restocked ? (flashActive ? 'item flash' : 'item') : 'item low';
+
+    document.getElementById('s5-qty-eggs').innerHTML = restocked ? '12 <small>pc</small>' : '2 <small>pc</small>';
+    document.getElementById('s5-sub-eggs').className = restocked ? 'small muted' : 'small exp-soon';
+    document.getElementById('s5-sub-eggs').textContent = restocked ? '⏰ 21d left' : 'Running low';
+
+    document.getElementById('s5-qty-spinach').innerHTML = restocked ? '175 <small>g</small>' : '25 <small>g</small>';
+    document.getElementById('s5-sub-spinach').className = restocked ? 'small muted' : 'small exp-soon';
+    document.getElementById('s5-sub-spinach').textContent = restocked ? '⏰ 5d left' : 'Running low';
+
+    const dEggs = document.getElementById('s5-delta-eggs');
+    const dSpin = document.getElementById('s5-delta-spinach');
+    if (restocked) {
+      dEggs.style.display = 'inline-block';
+      dSpin.style.display = 'inline-block';
+      popIn(dEggs, lt, 1.60, 0.16, 14, -4);
+      popIn(dSpin, lt, 1.66, 0.16, 14, 3);
+    } else {
+      dEggs.style.display = 'none';
+      dSpin.style.display = 'none';
+    }
+
+    const toast = document.getElementById('s5-toast');
+    if (lt >= 1.68) {
+      toast.style.display = 'flex';
+      popIn(toast, lt, 1.68, 0.16, -16, 0);
+    } else {
+      toast.style.display = 'none';
+    }
+  }
+
+  // ==================== SCENE 6: TOP-DOWN PAN EGG-CRACK -> APP LOGO FINALE (18.4 – 24.0s) ====================
+  // Timeline inside Scene 6 (lt = t - 18.4, total 5.6s):
+  //   0.00 – 0.45s (18.40–18.85s): Top-down cast-iron pan slides/snaps into center
+  //   0.45 – 0.80s (18.85–19.20s): Whole egg swoops in over pan center
+  //   0.80 – 1.35s (19.20–19.75s): CRACK at lt=0.80s (t=19.20s exact beat 49)! Starburst flashes,
+  //                                shells split open & fly out; exact MyFood fried egg splats into pan!
+  //   1.35 – 1.75s (19.75–20.15s): Egg sizzles in the pan (sizzle puffs pop around it!)
+  //   1.75 – 2.25s (20.15–20.65s): Pan disappears (slides & fades away) while gold app-icon square
+  //                                snaps in behind the exact fried egg & logo glides up to header position!
+  //   2.25 – 5.60s (20.65–24.00s): MyFood + Subtitle + Claude/ChatGPT/Gemini logos pop in & hold cleanly!
+  function renderScene6(t) {
+    setActiveScene(6);
+    const lt = t - 18.4;
+
+    const panStage = document.getElementById('pan-stage');
+    const panGroup = document.getElementById('pan-group');
+    const logoCardBg = document.getElementById('logo-card-bg');
+    const friedEggGroup = document.getElementById('fried-egg-group');
+    const eggWhite = document.getElementById('egg-white-layer');
+    const eggYolk = document.getElementById('egg-yolk-layer');
+    const crackBurst = document.getElementById('crack-burst');
+    const sizzlePuffs = document.getElementById('sizzle-puffs');
+    const wholeEgg = document.getElementById('whole-egg');
+    const crackLine = document.getElementById('egg-crack-line');
+    const shellL = document.getElementById('shell-left');
+    const shellR = document.getElementById('shell-right');
+
+    // Overall glide of the logo stage from center (top=250) up to tight finale header (top=98)
+    const liftP = easeInOutCubic(prog(lt, 1.80, 0.44));
+    const stageTop = lerp(250, 96, liftP);
+    panStage.style.top = `${stageTop.toFixed(1)}px`;
+
+    // 1. PAN: enters 0.00..0.38s, sits center 0.38..1.72s, disappears cleanly 1.72..2.22s!
+    if (lt < 1.72) {
+      const inP = easeOutBack(prog(lt, 0.0, 0.38));
+      const panX = lerp(260, 0, inP);
+      const panY = lerp(240, 0, inP);
+      const panRot = lerp(18, 0, inP);
+      const shake = (lt >= 0.74 && lt < 0.94) ? Math.sin((lt - 0.74) * 90) * 6 * (1 - (lt - 0.74) / 0.20) : 0;
+      panGroup.setAttribute('opacity', '1');
+      panGroup.setAttribute('transform', `translate(${(panX + shake).toFixed(1)} ${panY.toFixed(1)}) rotate(${panRot.toFixed(2)} 320 320)`);
+    } else if (lt < 2.22) {
+      const outP = easeInOutCubic(prog(lt, 1.72, 0.48));
+      const panOp = Math.max(0, 1 - outP * 1.15);
+      const panScale = lerp(1.0, 0.74, outP);
+      const panTx = lerp(0, 120, outP);
+      const panTy = lerp(0, 130, outP);
+      const panRot = lerp(0, 14, outP);
+      panGroup.setAttribute('opacity', panOp.toFixed(3));
+      panGroup.setAttribute('transform', `translate(${panTx.toFixed(1)} ${panTy.toFixed(1)}) translate(320 320) rotate(${panRot.toFixed(2)}) scale(${panScale.toFixed(3)}) translate(-320 -320)`);
+    } else {
+      panGroup.setAttribute('opacity', '0');
+    }
+
+    // 2. SMOOTH WHOLE EGG (0.42..0.74s) -> CRACK FLASH (0.74..0.80s) -> SPLITTING SHELLS (0.80..1.38s)!
+    if (lt < 0.42) {
+      wholeEgg.setAttribute('opacity', '0');
+      shellL.setAttribute('opacity', '0');
+      shellR.setAttribute('opacity', '0');
+    } else if (lt < 0.80) {
+      const eIn = easeOutCubic(prog(lt, 0.42, 0.30));
+      const ex = lerp(-170, 0, eIn);
+      const ey = lerp(-210, 0, eIn);
+      const erot = lerp(-24, 0, eIn);
+      const esc = lerp(1.22, 1.0, eIn);
+      const preWob = lt > 0.72 ? Math.sin((lt - 0.72) * 110) * 5 : 0;
+      const tf = `translate(${(ex + preWob).toFixed(1)} ${ey.toFixed(1)}) translate(320 320) rotate(${erot.toFixed(2)}) scale(${esc.toFixed(3)}) translate(-320 -320)`;
+      wholeEgg.setAttribute('opacity', '1');
+      wholeEgg.setAttribute('transform', tf);
+      crackLine.setAttribute('opacity', lt >= 0.73 ? '1' : '0');
+      shellL.setAttribute('opacity', '0');
+      shellR.setAttribute('opacity', '0');
+    } else if (lt < 1.38) {
+      wholeEgg.setAttribute('opacity', '0');
+      const sp = easeOutCubic(prog(lt, 0.80, 0.55));
+      const op = Math.max(0, 1 - Math.max(0, (sp - 0.45) / 0.55));
+      const dx = lerp(0, 185, sp);
+      const dy = lerp(0, -65, sp);
+      const rot = lerp(0, 48, sp);
+      shellL.setAttribute('opacity', op.toFixed(3));
+      shellR.setAttribute('opacity', op.toFixed(3));
+      shellL.setAttribute('transform', `translate(${(-dx).toFixed(1)} ${dy.toFixed(1)}) rotate(${(-rot).toFixed(1)} 320 320)`);
+      shellR.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${rot.toFixed(1)} 320 320)`);
+    } else {
+      wholeEgg.setAttribute('opacity', '0');
+      shellL.setAttribute('opacity', '0');
+      shellR.setAttribute('opacity', '0');
+    }
+
+    // 3. CRACK STARBURST (lt = 0.80..1.05s)
+    if (lt >= 0.80 && lt < 1.08) {
+      const bp = prog(lt, 0.80, 0.28);
+      const bScale = lerp(0.75, 1.22, easeOutCubic(bp));
+      const bOp = bp < 0.3 ? bp / 0.3 : 1 - (bp - 0.3) / 0.7;
+      crackBurst.setAttribute('opacity', clamp01(bOp).toFixed(3));
+      crackBurst.setAttribute('transform', `translate(320 320) scale(${bScale.toFixed(3)}) translate(-320 -320)`);
+    } else {
+      crackBurst.setAttribute('opacity', '0');
+    }
+
+    // 4. EXACT MYFOOD FRIED EGG (splats in pan at lt=0.84s, stays locked dead-center as pan disappears!)
+    if (lt < 0.84) {
+      friedEggGroup.setAttribute('opacity', '0');
+    } else {
+      friedEggGroup.setAttribute('opacity', '1');
+      // Egg white splat bounce (0.84..1.20s) -> larger inside pan (1.26x), scales seamlessly into gold square (0.98x) during pan vanish (1.78..2.22s)!
+      const splatP = easeOutBack(prog(lt, 0.84, 0.34));
+      const basePanScale = lerp(0.18, 1.24, splatP);
+      const morphToLogo = easeInOutCubic(prog(lt, 1.78, 0.44));
+      const finalEggScale = lerp(basePanScale, 0.96, morphToLogo);
+      // Tiny lively sizzle pulse while in pan (1.20..1.72s)
+      const sizzle = (lt >= 1.20 && lt < 1.74) ? (1 + 0.025 * Math.sin((lt - 1.20) * 34)) : 1;
+      const ws = finalEggScale * sizzle;
+      eggWhite.setAttribute('transform', `translate(320 320) scale(${ws.toFixed(3)})`);
+
+      const yolkP = easeOutBack(prog(lt, 0.90, 0.32));
+      const baseYolkScale = lerp(0.12, 1.24, yolkP);
+      const ys = lerp(baseYolkScale, 0.96, morphToLogo) * sizzle;
+      eggYolk.setAttribute('transform', `translate(320 320) scale(${ys.toFixed(3)})`);
+    }
+
+    // 5. SIZZLE PUFFS in pan (lt = 1.15..1.76s)
+    if (lt >= 1.15 && lt < 1.76) {
+      const szp = prog(lt, 1.15, 0.61);
+      const szOp = szp < 0.2 ? szp / 0.2 : (szp > 0.7 ? (1 - szp) / 0.3 : 1);
+      const szSc = lerp(0.85, 1.16, szp);
+      sizzlePuffs.setAttribute('opacity', clamp01(szOp).toFixed(3));
+      sizzlePuffs.setAttribute('transform', `translate(320 320) scale(${szSc.toFixed(3)}) translate(-320 -320)`);
+    } else {
+      sizzlePuffs.setAttribute('opacity', '0');
+    }
+
+    // 6. GOLD APP ICON SQUARE snaps cleanly behind the exact fried egg as pan disappears (lt = 1.82..2.22s)!
+    if (lt < 1.82) {
+      logoCardBg.setAttribute('opacity', '0');
+    } else {
+      const bgP = easeOutBack(prog(lt, 1.82, 0.34));
+      const bgOp = clamp01(prog(lt, 1.82, 0.16));
+      const bgSc = lerp(0.68, 1.0, bgP);
+      const bgRot = lerp(-10, -4, bgP);
+      logoCardBg.setAttribute('opacity', bgOp.toFixed(3));
+      logoCardBg.setAttribute('transform', `translate(320 320) rotate(${bgRot.toFixed(2)}) scale(${bgSc.toFixed(3)}) translate(-320 -320)`);
+      // Match egg subtle -4deg card tilt when settled
+      if (lt >= 1.82) {
+        const tilt = lerp(0, -4, easeOutCubic(prog(lt, 1.82, 0.34)));
+        friedEggGroup.setAttribute('transform', `rotate(${tilt.toFixed(2)} 320 320)`);
+      }
+    }
+    if (lt < 1.82) {
+      friedEggGroup.setAttribute('transform', '');
+    }
+
+    // 7. FINAL TEXT + AI LOGOS ONLY (pop in crisp right after pan vanishes, lt = 2.18..2.60s!)
+    popIn(document.getElementById('s6-brand'), lt, 2.15, 0.18, 22, -2);
+    slideUp(document.getElementById('s6-sub'), lt, 2.30, 0.18, 20, 0);
+    popIn(document.getElementById('s6-ais'), lt, 2.46, 0.20, 22, 0);
+  }
+
+  window.renderAt = function(t) {
+    if (t < 3.2) renderScene1(t);
+    else if (t < 6.4) renderScene2(t);
+    else if (t < 10.4) renderScene3(t);
+    else if (t < 14.4) renderScene4(t);
+    else if (t < 18.4) renderScene5(t);
+    else renderScene6(t);
+  };
+
+  window.setSafeOverlay = function(on) {
+    document.getElementById('safe-overlay').style.display = on ? 'block' : 'none';
+  };
+
+  const params = new URLSearchParams(location.search);
+  const initT = parseFloat(params.get('t') ?? '0');
+  if (params.get('safe') === '1') window.setSafeOverlay(true);
+  window.renderAt(isNaN(initT) ? 0 : initT);
+})();
+</script>
+</body>
+</html>

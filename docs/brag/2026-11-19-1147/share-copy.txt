@@ -1,0 +1,1 @@
+Manual pantry tracking is broken — nobody logs 3 eggs by hand. MyFood connects your fridge straight to Claude, ChatGPT, and Gemini so you can update your pantry by text, voice, or a quick photo.

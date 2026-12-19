@@ -1,0 +1,1 @@
+Stop logging eggs by hand. MyFood connects your pantry to Claude, ChatGPT, and Gemini — update everything by text, voice, or photo.
